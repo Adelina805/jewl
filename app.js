@@ -191,8 +191,8 @@
   /** @type {null | "metal" | "glass" | "size"} */
   let openLibrary = null;
   /** Remembered brush sizes for metal draw, glass draw, and eraser. */
-  let sizes = { metal: 20, glass: 20, eraser: 20 };
-  let thickness = Number(thicknessInput.value) || 20;
+  let sizes = { metal: 10, glass: 10, eraser: 10 };
+  let thickness = Number(thicknessInput.value) || 10;
   let dpr = 1;
   let width = 0;
   let height = 0;
