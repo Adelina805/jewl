@@ -141,7 +141,11 @@ body::after {
   flex-wrap: nowrap;
   flex-shrink: 0;
   justify-content: flex-end;
+  align-items: center;
   gap: 0.35rem;
+  /* Match .ghost height so revealing Undo/Redo/Clear does not grow the header
+     and shift the brand under align-items: center. */
+  min-height: 2.25rem;
 }
 
 button {
@@ -889,6 +893,7 @@ input[type="range"]:focus-visible {
 
   .actions {
     gap: 0.28rem;
+    min-height: 2.1rem;
   }
 
   .ghost {
