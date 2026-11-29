@@ -17,6 +17,9 @@
   const duplicateBtn = document.getElementById("duplicate");
   const clearBtn = document.getElementById("clear");
   const downloadBtn = document.getElementById("download");
+  let clearArmed = false;
+  let clearArmTimer = 0;
+  const CLEAR_ARM_MS = 3500;
   const dock = document.querySelector(".dock");
   const drawBtn = document.getElementById("tool-draw");
   const selectBtn = document.getElementById("tool-select");
@@ -263,6 +266,7 @@
     duplicateBtn.hidden = !canDelete;
     const hasContent = strokes.length > 0 || !!activeStroke;
     clearBtn.hidden = !hasContent;
+    if (!hasContent) disarmClearConfirm();
   }
 
   function closeColorPicker() {
@@ -2016,6 +2020,40 @@
     return true;
   }
 
+  function armClearConfirm() {
+    if (clearArmed) return;
+    clearArmed = true;
+    clearBtn.classList.add("is-confirm");
+    clearBtn.textContent = "Confirm";
+    clearBtn.title = "Click again to clear all silver and glass";
+    clearBtn.setAttribute("aria-label", "Confirm clear all");
+    window.clearTimeout(clearArmTimer);
+    clearArmTimer = window.setTimeout(disarmClearConfirm, CLEAR_ARM_MS);
+  }
+
+  function disarmClearConfirm() {
+    if (!clearArmed && !clearBtn.classList.contains("is-confirm")) {
+      window.clearTimeout(clearArmTimer);
+      clearArmTimer = 0;
+      return;
+    }
+    clearArmed = false;
+    window.clearTimeout(clearArmTimer);
+    clearArmTimer = 0;
+    clearBtn.classList.remove("is-confirm");
+    clearBtn.textContent = "Clear";
+    clearBtn.title = "Clear all silver and glass";
+    clearBtn.setAttribute("aria-label", "Clear all");
+  }
+
+  function onClearClick() {
+    if (!clearArmed) {
+      armClearConfirm();
+      return;
+    }
+    clearAll();
+  }
+
   function clearAll() {
     if (strokes.length === 0 && !activeStroke) return;
     pushHistory();
@@ -2023,6 +2061,7 @@
     activeStroke = null;
     selectedId = null;
     drag = null;
+    disarmClearConfirm();
     syncChrome();
     markAllDirty();
     render();
@@ -2231,7 +2270,7 @@
   redoBtn.addEventListener("click", redo);
   deleteBtn.addEventListener("click", deleteSelected);
   duplicateBtn.addEventListener("click", duplicateSelected);
-  clearBtn.addEventListener("click", clearAll);
+  clearBtn.addEventListener("click", onClearClick);
   downloadBtn.addEventListener("click", downloadPng);
 
   drawBtn.addEventListener("click", () => setTool("draw"));
@@ -2255,6 +2294,7 @@
   sizePanel.addEventListener("pointerdown", (e) => e.stopPropagation());
 
   document.addEventListener("pointerdown", (e) => {
+    if (clearArmed && !clearBtn.contains(e.target)) disarmClearConfirm();
     if (openLibrary == null && colorPickerTarget == null) return;
     if (dock.contains(e.target)) return;
     closeLibraries();
@@ -2318,6 +2358,10 @@
       if (key === "e") setTool("erase");
       if (key === "g") setMaterial("glass");
       if (key === "escape") {
+        if (clearArmed) {
+          disarmClearConfirm();
+          return;
+        }
         if (openLibrary != null || colorPickerTarget != null) {
           closeLibraries();
           return;

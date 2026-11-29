@@ -184,6 +184,36 @@ button {
   letter-spacing: 0.02em;
 }
 
+#clear.is-confirm {
+  position: relative;
+  border-color: transparent;
+  overflow: hidden;
+}
+
+#clear.is-confirm::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  background: repeating-linear-gradient(
+    -45deg,
+    #1c1c1c 0 7px,
+    #f0c418 7px 14px
+  );
+  background-size: 19.8px 19.8px;
+  animation: caution-march 0.9s linear infinite;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
 .ghost svg {
   display: block;
 }
@@ -192,6 +222,10 @@ button {
   color: var(--ink);
   background: rgba(255, 255, 255, 0.62);
   border-color: rgba(28, 36, 44, 0.18);
+}
+
+#clear.is-confirm:hover:not(:disabled) {
+  border-color: transparent;
 }
 
 .ghost:disabled {
@@ -894,9 +928,22 @@ input[type="range"]:focus-visible {
   }
 }
 
+@keyframes caution-march {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 19.8px 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .chrome.top,
   .chrome.bottom {
+    animation: none;
+  }
+
+  #clear.is-confirm::before {
     animation: none;
   }
 
