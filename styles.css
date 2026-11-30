@@ -309,7 +309,6 @@ input[type="range"]:focus-visible {
   gap: 0.4rem;
   padding: 0.28rem 0.4rem;
   border-radius: 999px;
-  overflow: hidden;
   background: var(--chrome);
   border: 1px solid var(--chrome-border);
 }
@@ -318,6 +317,7 @@ input[type="range"]:focus-visible {
   content: "";
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   background: url("wood.webp") center / cover no-repeat;
   opacity: 0.8;
   pointer-events: none;
@@ -480,11 +480,22 @@ input[type="range"]:focus-visible {
   overflow-y: auto;
   padding: 0.45rem;
   border-radius: 0.85rem;
+  isolation: isolate;
   background: var(--chrome);
   border: 1px solid var(--chrome-border);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   box-shadow: 0 8px 24px rgba(28, 36, 44, 0.12);
+}
+
+.preset-library::before,
+.size-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: url("wood.webp") center / cover no-repeat;
+  opacity: 0.8;
+  pointer-events: none;
+  z-index: -1;
 }
 
 .preset-library[hidden] {
@@ -756,10 +767,9 @@ input[type="range"]:focus-visible {
   gap: 0.25rem;
   padding: 0.45rem 0.5rem;
   border-radius: 0.85rem;
+  isolation: isolate;
   background: var(--chrome);
   border: 1px solid var(--chrome-border);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   box-shadow: 0 8px 24px rgba(28, 36, 44, 0.12);
   pointer-events: auto;
 }
