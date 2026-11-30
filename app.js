@@ -7,6 +7,9 @@
   const benchImg = new Image();
   benchImg.decoding = "async";
   benchImg.src = "marble.webp";
+  const woodImg = new Image();
+  woodImg.decoding = "async";
+  woodImg.src = "wood.webp";
   const thicknessInput = document.getElementById("thickness");
   const thicknessValue = document.getElementById("thickness-value");
   const sizeBtn = document.getElementById("size-btn");
@@ -1054,23 +1057,61 @@
     eraseCursorEl.style.transform = `translate(${eraseCursor.x}px, ${eraseCursor.y}px) translate(-50%, -50%)`;
   }
 
+  /** Resolve --frame to CSS pixels so the in-canvas wood rim matches the CSS gutter. */
+  function frameInset() {
+    const root = getComputedStyle(document.documentElement);
+    const raw = root.getPropertyValue("--frame").trim();
+    if (raw.endsWith("rem")) {
+      return parseFloat(raw) * parseFloat(root.fontSize);
+    }
+    if (raw.endsWith("px")) return parseFloat(raw);
+    return parseFloat(raw) || 18;
+  }
+
+  function coverImage(img, x, y, w, h) {
+    const iw = img.naturalWidth;
+    const ih = img.naturalHeight;
+    const scale = Math.max(w / iw, h / ih);
+    const dw = iw * scale;
+    const dh = ih * scale;
+    ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  }
+
   function drawWorkbench() {
     ctx.clearRect(0, 0, width, height);
+    const f = frameInset();
+    const innerW = Math.max(0, width - 2 * f);
+    const innerH = Math.max(0, height - 2 * f);
+
+    // Wood rim first — silver/glass paint after this, so strokes sit on top of the border.
+    if (woodImg.complete && woodImg.naturalWidth > 0) {
+      coverImage(woodImg, 0, 0, width, height);
+    } else {
+      ctx.fillStyle = "#5a4030";
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    // Raised marble plate with drop shadow onto the wood.
+    ctx.save();
+    ctx.shadowColor = "rgba(50, 39, 29, 0.38)";
+    ctx.shadowBlur = 20;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 5;
     ctx.fillStyle = "#f4f4f2";
-    ctx.fillRect(0, 0, width, height);
+    ctx.fillRect(f, f, innerW, innerH);
+    ctx.restore();
+
+    ctx.fillStyle = "#f4f4f2";
+    ctx.fillRect(f, f, innerW, innerH);
 
     // Soft marble wash — low opacity hides the upscaled source resolution.
-    if (benchImg.complete && benchImg.naturalWidth > 0) {
-      const iw = benchImg.naturalWidth;
-      const ih = benchImg.naturalHeight;
-      const scale = Math.max(width / iw, height / ih);
-      const dw = iw * scale;
-      const dh = ih * scale;
-      const dx = (width - dw) / 2;
-      const dy = (height - dh) / 2;
+    if (benchImg.complete && benchImg.naturalWidth > 0 && innerW > 0 && innerH > 0) {
       ctx.save();
+      ctx.beginPath();
+      ctx.rect(f, f, innerW, innerH);
+      ctx.clip();
       ctx.globalAlpha = 0.5;
-      ctx.drawImage(benchImg, dx, dy, dw, dh);
+      coverImage(benchImg, f, f, innerW, innerH);
       ctx.restore();
     }
   }
@@ -2446,9 +2487,9 @@
   syncChrome();
   resize();
 
-  if (benchImg.complete && benchImg.naturalWidth > 0) {
-    scheduleRender("full");
-  } else {
-    benchImg.onload = () => scheduleRender("full");
-  }
+  const kickWorkbench = () => scheduleRender("full");
+  if (benchImg.complete && benchImg.naturalWidth > 0) kickWorkbench();
+  else benchImg.onload = kickWorkbench;
+  if (woodImg.complete && woodImg.naturalWidth > 0) kickWorkbench();
+  else woodImg.onload = kickWorkbench;
 })();

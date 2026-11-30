@@ -10,6 +10,7 @@
   --chrome: rgba(255, 255, 255, 0.42);
   --chrome-border: rgba(28, 36, 44, 0.12);
   --focus: #5f7f8a;
+  --frame: 1.1rem;
 }
 
 *,
@@ -26,15 +27,14 @@ body {
   color: var(--ink);
   font-family: "Outfit", sans-serif;
   font-weight: 400;
-  background: #f4f4f2;
+  background: #5a4030;
   -webkit-font-smoothing: antialiased;
 }
 
+/* Wood fallback while the canvas workbench paints; frame is drawn under strokes in-canvas. */
 body {
-  background-color: #f4f4f2;
-  background-image:
-    linear-gradient(rgba(244, 244, 242, 0.5), rgba(244, 244, 242, 0.5)),
-    url("marble.webp");
+  background-color: #5a4030;
+  background-image: url("wood.webp");
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -59,7 +59,8 @@ body::after {
   height: 100%;
   max-width: 1100px;
   margin: 0 auto;
-  padding: 1.1rem 1.25rem 1rem;
+  padding: calc(1.1rem + var(--frame)) calc(1.25rem + var(--frame))
+    calc(1rem + var(--frame));
   gap: 0.65rem;
   /* Chrome floats over the full-screen canvas; only its controls take clicks */
   pointer-events: none;
@@ -250,10 +251,10 @@ input[type="range"]:focus-visible {
 }
 
 .stage {
-  /* Full-viewport drawing surface; header and footer float above it */
+  /* Full-viewport canvas; wood frame + raised marble are painted in drawWorkbench */
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: 1;
   pointer-events: auto;
   overflow: hidden;
   touch-action: manipulation;
@@ -858,8 +859,13 @@ input[type="range"]:focus-visible {
 }
 
 @media (max-width: 720px) {
+  :root {
+    --frame: 0.85rem;
+  }
+
   .app {
-    padding: 0.85rem 0.75rem 0.75rem;
+    padding: calc(0.85rem + var(--frame)) calc(0.75rem + var(--frame))
+      calc(0.75rem + var(--frame));
   }
 
   .chrome.bottom {
