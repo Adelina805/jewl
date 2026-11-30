@@ -27,22 +27,24 @@ body {
   color: var(--ink);
   font-family: "Outfit", sans-serif;
   font-weight: 400;
-  background: #5a4030;
+  background: #f4f4f2;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Wood fallback — same tile height as the dock (3.45rem), repeated like the canvas rim. */
+/* Marble page bg matches the work surface so the entrance veil never flashes wood/brown.
+   The wood rim is painted only on the canvas once assets are ready. */
 body {
-  background-color: #5a4030;
-  background-image: url("wood.webp");
-  background-position: 0 0;
-  background-size: auto 3.45rem;
-  background-repeat: repeat;
+  background-color: #f4f4f2;
+  background-image:
+    linear-gradient(rgba(244, 244, 242, 0.5), rgba(244, 244, 242, 0.5)),
+    url("marble.webp");
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
   background-attachment: fixed;
 }
 
-/* Entrance fade is a veil over the page, not opacity on the content itself:
-   Chrome never records First Contentful Paint for content that starts at opacity 0. */
+/* Entrance veil stays up until body.is-ready (first workbench paint with wood+marble). */
 body::after {
   content: "";
   position: fixed;
@@ -50,6 +52,10 @@ body::after {
   z-index: 3;
   pointer-events: none;
   background: inherit;
+  opacity: 1;
+}
+
+body.is-ready::after {
   animation: veil-out 900ms ease-out both;
 }
 
@@ -863,10 +869,6 @@ input[type="range"]:focus-visible {
     --frame: 0.6375rem;
   }
 
-  body {
-    background-size: auto 3.25rem;
-  }
-
   .app {
     padding: calc(0.85rem + var(--frame)) calc(0.75rem + var(--frame))
       calc(0.75rem + var(--frame));
@@ -962,8 +964,8 @@ input[type="range"]:focus-visible {
     animation: none;
   }
 
-  /* Without its animation the veil would stay opaque over the whole page */
-  body::after {
-    display: none;
+  body.is-ready::after {
+    animation: none;
+    opacity: 0;
   }
 }

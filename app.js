@@ -2556,9 +2556,25 @@
   syncChrome();
   resize();
 
-  const kickWorkbench = () => scheduleRender("full");
-  if (benchImg.complete && benchImg.naturalWidth > 0) kickWorkbench();
-  else benchImg.onload = kickWorkbench;
-  if (woodImg.complete && woodImg.naturalWidth > 0) kickWorkbench();
-  else woodImg.onload = kickWorkbench;
+  /** Wait until an image is loaded and decoded so the first paint is not a brown/empty flash. */
+  function whenDecoded(img) {
+    const ready =
+      img.complete && img.naturalWidth > 0
+        ? Promise.resolve()
+        : new Promise((resolve) => {
+            img.onload = () => resolve();
+            img.onerror = () => resolve();
+          });
+    return ready.then(() =>
+      img.decode ? img.decode().catch(() => {}) : undefined
+    );
+  }
+
+  // Hold the CSS entrance veil until wood + marble are painted once, then fade it.
+  Promise.all([whenDecoded(benchImg), whenDecoded(woodImg)]).then(() => {
+    render("full");
+    requestAnimationFrame(() => {
+      document.body.classList.add("is-ready");
+    });
+  });
 })();
