@@ -308,7 +308,9 @@ input[type="range"]:focus-visible {
   padding: 0 0.7rem;
   border-radius: 999px;
   background: var(--chrome);
-  border: 1px solid var(--chrome-border);
+  border: 1px solid rgba(80, 58, 38, 0.28);
+  /* Mostly downward cast, with a slight upward bleed around the top edge. */
+  box-shadow: 0 5px 10px -1px rgba(50, 39, 29, 0.2);
   height: 3.45rem;
   max-width: min(100%, 22rem);
   box-sizing: border-box;
@@ -322,6 +324,36 @@ input[type="range"]:focus-visible {
   border-radius: inherit;
   background: url("wood.webp") center / cover no-repeat;
   opacity: 0.8;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Soft top lip — gradient fades vertically; side mask blends through the pill corners. */
+.dock::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 252, 245, 0.9) 0,
+    rgba(255, 252, 245, 0.45) 1px,
+    transparent 3px
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 1.65rem,
+    #000 calc(100% - 1.65rem),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 1.65rem,
+    #000 calc(100% - 1.65rem),
+    transparent 100%
+  );
   pointer-events: none;
   z-index: 0;
 }
