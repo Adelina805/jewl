@@ -10,7 +10,7 @@
   --chrome: rgba(255, 255, 255, 0.42);
   --chrome-border: rgba(28, 36, 44, 0.12);
   --focus: #5f7f8a;
-  --frame: 1.1rem;
+  --frame: 0.825rem;
 }
 
 *,
@@ -31,13 +31,13 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Wood fallback while the canvas workbench paints; frame is drawn under strokes in-canvas. */
+/* Wood fallback — same tile height as the dock (3.45rem), repeated like the canvas rim. */
 body {
   background-color: #5a4030;
   background-image: url("wood.webp");
-  background-position: center;
-  background-size: cover;
-  background-repeat: no-repeat;
+  background-position: 0 0;
+  background-size: auto 3.45rem;
+  background-repeat: repeat;
   background-attachment: fixed;
 }
 
@@ -860,7 +860,11 @@ input[type="range"]:focus-visible {
 
 @media (max-width: 720px) {
   :root {
-    --frame: 0.85rem;
+    --frame: 0.6375rem;
+  }
+
+  body {
+    background-size: auto 3.25rem;
   }
 
   .app {

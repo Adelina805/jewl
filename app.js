@@ -1077,6 +1077,71 @@
     ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
   }
 
+  /** Soft-blend opposite edges of a tile so createPattern('repeat') seams less. */
+  function blendTileEdge(tileCtx, tileW, tileH, axis) {
+    const blend =
+      axis === "x"
+        ? Math.max(4, Math.round(tileW * 0.1))
+        : Math.max(4, Math.round(tileH * 0.1));
+    const strip = document.createElement("canvas");
+    strip.width = axis === "x" ? blend : tileW;
+    strip.height = axis === "x" ? tileH : blend;
+    const sctx = strip.getContext("2d");
+    if (axis === "x") {
+      sctx.drawImage(tileCtx.canvas, 0, 0, blend, tileH, 0, 0, blend, tileH);
+      const fade = sctx.createLinearGradient(0, 0, blend, 0);
+      fade.addColorStop(0, "rgba(0,0,0,1)");
+      fade.addColorStop(1, "rgba(0,0,0,0)");
+      sctx.globalCompositeOperation = "destination-in";
+      sctx.fillStyle = fade;
+      sctx.fillRect(0, 0, blend, tileH);
+      tileCtx.drawImage(strip, tileW - blend, 0);
+    } else {
+      sctx.drawImage(tileCtx.canvas, 0, 0, tileW, blend, 0, 0, tileW, blend);
+      const fade = sctx.createLinearGradient(0, 0, 0, blend);
+      fade.addColorStop(0, "rgba(0,0,0,1)");
+      fade.addColorStop(1, "rgba(0,0,0,0)");
+      sctx.globalCompositeOperation = "destination-in";
+      sctx.fillStyle = fade;
+      sctx.fillRect(0, 0, tileW, blend);
+      tileCtx.drawImage(strip, 0, tileH - blend);
+    }
+  }
+
+  let woodPattern = null;
+  let woodPatternKey = "";
+
+  /** Dock-height wood tile, repeated — same visual scale as the toolbar texture. */
+  function getWoodPattern() {
+    if (!woodImg.complete || woodImg.naturalWidth <= 0) return null;
+    const tileH = Math.max(
+      1,
+      dock.getBoundingClientRect().height ||
+        3.45 * parseFloat(getComputedStyle(document.documentElement).fontSize)
+    );
+    const tileW = (woodImg.naturalWidth / woodImg.naturalHeight) * tileH;
+    const key = `${tileW.toFixed(2)}x${tileH.toFixed(2)}@${dpr}`;
+    if (woodPattern && woodPatternKey === key) return woodPattern;
+
+    const tile = document.createElement("canvas");
+    tile.width = Math.max(1, Math.round(tileW * dpr));
+    tile.height = Math.max(1, Math.round(tileH * dpr));
+    const tctx = tile.getContext("2d");
+    tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    tctx.drawImage(woodImg, 0, 0, tileW, tileH);
+    // Blend in device pixels on the backing store for correct sampling.
+    tctx.setTransform(1, 0, 0, 1, 0, 0);
+    blendTileEdge(tctx, tile.width, tile.height, "x");
+    blendTileEdge(tctx, tile.width, tile.height, "y");
+
+    woodPattern = ctx.createPattern(tile, "repeat");
+    if (woodPattern && typeof woodPattern.setTransform === "function") {
+      woodPattern.setTransform(new DOMMatrix().scale(1 / dpr, 1 / dpr));
+    }
+    woodPatternKey = key;
+    return woodPattern;
+  }
+
   function drawWorkbench() {
     ctx.clearRect(0, 0, width, height);
     const f = frameInset();
@@ -1084,19 +1149,23 @@
     const innerH = Math.max(0, height - 2 * f);
 
     // Wood rim first — silver/glass paint after this, so strokes sit on top of the border.
-    if (woodImg.complete && woodImg.naturalWidth > 0) {
-      coverImage(woodImg, 0, 0, width, height);
+    const pattern = getWoodPattern();
+    if (pattern) {
+      ctx.save();
+      ctx.fillStyle = pattern;
+      ctx.fillRect(0, 0, width, height);
+      ctx.restore();
     } else {
       ctx.fillStyle = "#5a4030";
       ctx.fillRect(0, 0, width, height);
     }
 
-    // Raised marble plate with drop shadow onto the wood.
+    // Raised marble plate with a light drop shadow onto the wood.
     ctx.save();
-    ctx.shadowColor = "rgba(50, 39, 29, 0.38)";
-    ctx.shadowBlur = 20;
+    ctx.shadowColor = "rgba(50, 39, 29, 0.18)";
+    ctx.shadowBlur = 8;
     ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = 5;
+    ctx.shadowOffsetY = 2;
     ctx.fillStyle = "#f4f4f2";
     ctx.fillRect(f, f, innerW, innerH);
     ctx.restore();
