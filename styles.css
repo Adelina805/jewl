@@ -398,8 +398,8 @@ input[type="range"]:focus-visible {
 .tool-btn .tool-icon {
   display: block;
   width: auto;
-  height: 3.9rem;
-  max-width: 2.45rem;
+  height: 62px;
+  max-width: 39px;
   object-fit: contain;
   object-position: bottom center;
   overflow: visible;
@@ -408,23 +408,17 @@ input[type="range"]:focus-visible {
   user-select: none;
   -webkit-user-select: none;
   /* Inactive: sunk into the tray */
-  transform: translateY(1.05rem);
-  transition: transform 180ms ease, filter 180ms ease;
-  filter: drop-shadow(0 1px 1px rgba(50, 39, 29, 0.18));
+  transform: translateY(17px);
+  transition: transform 180ms ease;
 }
 
 .tool-btn svg.tool-icon {
-  width: 2.45rem;
-}
-
-.tool-btn:hover .tool-icon {
-  filter: drop-shadow(0 2px 2px rgba(50, 39, 29, 0.28));
+  width: 39px;
 }
 
 /* Active: still seated in the tray, just less sunk than inactive */
 .tool-btn.active .tool-icon {
-  transform: translateY(0.48rem);
-  filter: drop-shadow(0 3px 4px rgba(50, 39, 29, 0.32));
+  transform: translateY(8px);
 }
 
 .preset-library {
@@ -901,13 +895,17 @@ input[type="range"]:focus-visible {
   }
 
   .tool-btn .tool-icon {
-    height: 3.6rem;
-    max-width: 2.2rem;
-    transform: translateY(0.95rem);
+    height: 58px;
+    max-width: 35px;
+    transform: translateY(15px);
+  }
+
+  .tool-btn svg.tool-icon {
+    width: 35px;
   }
 
   .tool-btn.active .tool-icon {
-    transform: translateY(0.42rem);
+    transform: translateY(7px);
   }
 
   .size-btn {
