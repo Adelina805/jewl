@@ -63,8 +63,6 @@ body.is-ready::after {
   display: grid;
   grid-template-rows: auto 1fr auto;
   height: 100%;
-  max-width: 1100px;
-  margin: 0 auto;
   padding: calc(1.1rem + var(--frame)) calc(1.25rem + var(--frame))
     calc(1rem + var(--frame));
   gap: 0.65rem;
