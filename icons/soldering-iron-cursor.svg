@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="36" viewBox="0 0 32 36">
+  <defs>
+    <linearGradient id="metal">
+      <stop stop-color="#697584"></stop>
+      <stop offset=".28" stop-color="#d8e3ed"></stop>
+      <stop offset=".43" stop-color="#fff"></stop>
+      <stop offset=".67" stop-color="#a9b8c9"></stop>
+      <stop offset="1" stop-color="#535c70"></stop>
+    </linearGradient>
+    <linearGradient id="shaft" gradientUnits="userSpaceOnUse" x1="26" y1="0" x2="38" y2="0">
+      <stop stop-color="#697584"></stop>
+      <stop offset=".28" stop-color="#d8e3ed"></stop>
+      <stop offset=".43" stop-color="#fff"></stop>
+      <stop offset=".67" stop-color="#a9b8c9"></stop>
+      <stop offset="1" stop-color="#535c70"></stop>
+    </linearGradient>
+    <linearGradient id="blue">
+      <stop stop-color="#234f92"></stop>
+      <stop offset=".25" stop-color="#65b9f3"></stop>
+      <stop offset=".43" stop-color="#b1e5ff"></stop>
+      <stop offset=".6" stop-color="#479cdd"></stop>
+      <stop offset="1" stop-color="#173c78"></stop>
+    </linearGradient>
+    <linearGradient id="rubber">
+      <stop stop-color="#161a22"></stop>
+      <stop offset=".35" stop-color="#687282"></stop>
+      <stop offset=".65" stop-color="#363c49"></stop>
+      <stop offset="1" stop-color="#10131a"></stop>
+    </linearGradient>
+  </defs>
+
+  <!-- Tip at (3,3); rotated 35° CCW. Tip/shaft scaled up around the tip point. -->
+  <g transform="translate(3 3) rotate(-35) scale(0.52) translate(-32 -2)">
+    <g transform="translate(32 2) scale(1.55) translate(-32 -2)">
+      <path d="M26 35V19Q26 18 27 16L31 2Q32 0 33 2L37 16Q38 18 38 19V35Z" fill="url(#shaft)" stroke="#505c70" stroke-width="1.2" stroke-linejoin="round"></path>
+      <path d="M29 15L31.5 4" stroke="#fff" stroke-opacity=".8" stroke-width="1.1" stroke-linecap="round"></path>
+    </g>
+    <path d="M22 31Q32 28 42 31V40H22Z" fill="url(#metal)" stroke="#626c7a" stroke-width="1.2"></path>
+    <path d="M16 39Q16 34 32 34Q48 34 48 39V65H16Z" fill="url(#blue)" stroke="#1c437a" stroke-width="1.4"></path>
+    <path d="M16 48Q32 51 48 48V65H16Z" fill="url(#rubber)" stroke="#212a39" stroke-width="1"></path>
+    <path d="M21 53Q32 56 43 53M21 58Q32 61 43 58" fill="none" stroke="#9da9b9" stroke-opacity=".45" stroke-width="1.2"></path>
+    <path d="M20 40Q24 37 31 37" fill="none" stroke="#e1f6ff" stroke-width="1.8" stroke-linecap="round"></path>
+  </g>
+</svg>

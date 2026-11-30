@@ -268,6 +268,10 @@ input[type="range"]:focus-visible {
   cursor: crosshair;
 }
 
+.stage[data-tool="draw"] #canvas {
+  cursor: url("icons/soldering-iron-cursor.svg") 3 3, crosshair;
+}
+
 .stage[data-tool="select"] #canvas {
   cursor: default;
 }
