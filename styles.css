@@ -26,16 +26,19 @@ body {
   color: var(--ink);
   font-family: "Outfit", sans-serif;
   font-weight: 400;
-  background: var(--field-1);
+  background: #f4f4f2;
   -webkit-font-smoothing: antialiased;
 }
 
 body {
-  background:
-    radial-gradient(ellipse 90% 70% at 50% 38%, #edf3f2 0%, transparent 58%),
-    radial-gradient(ellipse 70% 55% at 18% 82%, #a8b9c4 0%, transparent 50%),
-    radial-gradient(ellipse 60% 50% at 88% 76%, #b7c5bc 0%, transparent 45%),
-    linear-gradient(165deg, var(--field-0) 0%, var(--field-1) 45%, var(--field-2) 100%);
+  background-color: #f4f4f2;
+  background-image:
+    linear-gradient(rgba(244, 244, 242, 0.5), rgba(244, 244, 242, 0.5)),
+    url("marble.webp");
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
 }
 
 /* Entrance fade is a veil over the page, not opacity on the content itself:

@@ -2,8 +2,11 @@
   "use strict";
 
   const canvas = document.getElementById("canvas");
-  const ctx = canvas.getContext("2d", { alpha: false });
+  const ctx = canvas.getContext("2d", { alpha: true });
   const stage = document.querySelector(".stage");
+  const benchImg = new Image();
+  benchImg.decoding = "async";
+  benchImg.src = "marble.webp";
   const thicknessInput = document.getElementById("thickness");
   const thicknessValue = document.getElementById("thickness-value");
   const sizeBtn = document.getElementById("size-btn");
@@ -963,51 +966,24 @@
   }
 
   function drawWorkbench() {
-    // Brighter studio-like field so polished silver has something luminous to "reflect"
-    const g = ctx.createLinearGradient(0, 0, width, height);
-    g.addColorStop(0, "#e4ebf0");
-    g.addColorStop(0.4, "#f2f5f6");
-    g.addColorStop(1, "#dde6e0");
-    ctx.fillStyle = g;
+    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = "#f4f4f2";
     ctx.fillRect(0, 0, width, height);
 
-    // Soft key light pool from upper-left
-    const key = ctx.createRadialGradient(
-      width * 0.32,
-      height * 0.22,
-      Math.min(width, height) * 0.05,
-      width * 0.45,
-      height * 0.4,
-      Math.max(width, height) * 0.7
-    );
-    key.addColorStop(0, "rgba(255, 255, 255, 0.55)");
-    key.addColorStop(0.45, "rgba(255, 255, 255, 0.12)");
-    key.addColorStop(1, "rgba(255, 255, 255, 0)");
-    ctx.fillStyle = key;
-    ctx.fillRect(0, 0, width, height);
-
-    ctx.save();
-    ctx.globalAlpha = 0.03;
-    for (let i = 0; i < 160; i++) {
-      const x = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
-      const y = Math.abs(Math.sin(i * 78.233) * 93758.1234) % 1;
-      ctx.fillStyle = i % 2 === 0 ? "#1c242c" : "#ffffff";
-      ctx.fillRect(x * width, y * height, 1.2, 1.2);
+    // Soft marble wash — low opacity hides the upscaled source resolution.
+    if (benchImg.complete && benchImg.naturalWidth > 0) {
+      const iw = benchImg.naturalWidth;
+      const ih = benchImg.naturalHeight;
+      const scale = Math.max(width / iw, height / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      const dx = (width - dw) / 2;
+      const dy = (height - dh) / 2;
+      ctx.save();
+      ctx.globalAlpha = 0.5;
+      ctx.drawImage(benchImg, dx, dy, dw, dh);
+      ctx.restore();
     }
-    ctx.restore();
-
-    const vig = ctx.createRadialGradient(
-      width * 0.5,
-      height * 0.42,
-      Math.min(width, height) * 0.22,
-      width * 0.5,
-      height * 0.55,
-      Math.max(width, height) * 0.75
-    );
-    vig.addColorStop(0, "rgba(255,255,255,0)");
-    vig.addColorStop(1, "rgba(70, 88, 100, 0.1)");
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, width, height);
   }
 
   function strokePolyline(points, c = ctx) {
@@ -2390,4 +2366,10 @@
   syncDock();
   syncChrome();
   resize();
+
+  if (benchImg.complete && benchImg.naturalWidth > 0) {
+    scheduleRender("full");
+  } else {
+    benchImg.onload = () => scheduleRender("full");
+  }
 })();
