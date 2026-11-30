@@ -80,7 +80,31 @@
               aria-label="Select"
               aria-pressed="false"
             >
-              <img class="tool-icon" src="icons/tweezers.svg" alt="" width="96" height="160" decoding="async" aria-hidden="true" />
+              <svg class="tool-icon" xmlns="http://www.w3.org/2000/svg" width="96" height="160" viewBox="0 0 96 160" fill="none" aria-hidden="true" focusable="false">
+                <defs>
+                  <filter id="tweezer-shadow" x="-40%" y="-20%" width="190%" height="155%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="1.5" result="blur"/><feOffset in="blur" dx="1.5" dy="2.5" result="offset"/><feFlood flood-color="#32271d" flood-opacity=".23" result="color"/><feComposite in="color" in2="offset" operator="in" result="shadow"/></filter>
+                  <linearGradient id="tweezer-left" x1="21" y1="0" x2="49" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#303b3e"/><stop offset=".14" stop-color="#87928f"/><stop offset=".32" stop-color="#e5e9dc"/><stop offset=".45" stop-color="#a1aaa1"/><stop offset=".7" stop-color="#596662"/><stop offset="1" stop-color="#263531"/></linearGradient>
+                  <linearGradient id="tweezer-right" x1="44" y1="0" x2="75" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#2f3f3a"/><stop offset=".2" stop-color="#8d9990"/><stop offset=".4" stop-color="#d8e0d2"/><stop offset=".5" stop-color="#f2f3e8"/><stop offset=".66" stop-color="#9ea79d"/><stop offset="1" stop-color="#3c4a44"/></linearGradient>
+                  <linearGradient id="tweezer-tip" x1="23" y1="0" x2="41" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#f7f8eb"/><stop offset=".45" stop-color="#adb6a7"/><stop offset="1" stop-color="#5b675b"/></linearGradient>
+                </defs>
+                <g filter="url(#tweezer-shadow)" aria-hidden="true">
+                  <path d="M37.5 148L43 99Q43.2 94 41.4 87.5L26 25.5Q25.2 21.5 27.7 21Q30 20.5 31.2 24.1L50 85.7Q52.6 94.1 52 100.1L47.2 149.6Z" fill="#000"/>
+                  <path d="M45.3 149L53.8 98.5Q54.6 93.3 52.8 87L43.2 24.3Q42.5 20 45 19.7Q47.6 19.4 48.5 23.2L63.5 86Q65.7 94.1 64.6 100.9L55.7 149.6Z" fill="#000"/>
+                </g>
+                <g>
+                  <path d="M37.5 148L43 99Q43.2 94 41.4 87.5L26 25.5Q25.2 21.5 27.7 21Q30 20.5 31.2 24.1L50 85.7Q52.6 94.1 52 100.1L47.2 149.6Z" fill="url(#tweezer-left)" stroke="#45524d" stroke-width=".85"/>
+                  <path d="M27.8 24.1L43.6 86.8Q46.3 94.4 45.7 100L40.6 145.5" stroke="#e5eadf" stroke-opacity=".78" stroke-width="1.15" stroke-linecap="round"/>
+                  <path d="M45.3 149L53.8 98.5Q54.6 93.3 52.8 87L43.2 24.3Q42.5 20 45 19.7Q47.6 19.4 48.5 23.2L63.5 86Q65.7 94.1 64.6 100.9L55.7 149.6Z" fill="url(#tweezer-right)" stroke="#45524d" stroke-width=".9"/>
+                  <path d="M45.7 22.5L59.4 87Q61.7 94.1 60.6 100.2L52.5 145" stroke="#f1f4e5" stroke-opacity=".79" stroke-width="1.05" stroke-linecap="round"/>
+                  <path d="M43.7 25.3L52 77.8" stroke="#e3e8d9" stroke-opacity=".4" stroke-width=".55"/>
+                  <path d="M28.5 26L33 44M45.7 25L49 43" stroke="url(#tweezer-tip)" stroke-width="1.1" stroke-linecap="round"/>
+                  <g stroke="#34473f" stroke-opacity=".44" stroke-width=".65">
+                    <path d="M39.6 129L47.9 130.6M40 125L48.3 126.6M40.5 121L48.8 122.6M41 117L49.3 118.6M41.5 113L49.8 114.6"/>
+                    <path d="M50 129.3L59 131M50.8 125.2L59.7 127M51.5 121.1L60.4 123M52.2 117L61.1 119M53 112.9L61.8 115"/>
+                  </g>
+                  <path d="M38 147.5Q45.7 150 55.6 147.8" stroke="#e4e9dc" stroke-opacity=".65" stroke-width=".8"/>
+                </g>
+              </svg>
             </button>
 
             <div class="tool-split" data-material="metal" id="metal-split">
@@ -98,7 +122,7 @@
               >
                 <svg class="tool-icon" id="metal-icon" xmlns="http://www.w3.org/2000/svg" width="96" height="160" viewBox="0 0 96 160" fill="none" aria-hidden="true" focusable="false">
                   <defs>
-                    <filter id="wire-shadow" x="-40%" y="-20%" width="190%" height="155%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="1.5" result="blur"/><feOffset in="blur" dx="1.5" dy="2.5" result="offset"/><feFlood flood-color="#32271d" flood-opacity=".23" result="color"/><feComposite in="color" in2="offset" operator="in" result="shadow"/><feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                    <filter id="wire-shadow" x="-40%" y="-20%" width="190%" height="155%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="1.5" result="blur"/><feOffset in="blur" dx="1.5" dy="2.5" result="offset"/><feFlood flood-color="#32271d" flood-opacity=".23" result="color"/><feComposite in="color" in2="offset" operator="in" result="shadow"/></filter>
                     <linearGradient id="wire-body" x1="28" y1="0" x2="68" y2="0" gradientUnits="userSpaceOnUse">
                       <stop offset="0" stop-color="#526170"/><stop offset=".055" stop-color="#7d8c99"/>
                       <stop offset=".16" stop-color="#b7c4ce"/><stop offset=".32" stop-color="#edf5fa"/>
@@ -111,7 +135,10 @@
                     </linearGradient>
                     <clipPath id="wire-clip"><path d="M28 36Q28 24 40 24H56Q68 24 68 36V144C68 153 28 153 28 144Z"/></clipPath>
                   </defs>
-                  <g filter="url(#wire-shadow)">
+                  <g filter="url(#wire-shadow)" aria-hidden="true">
+                    <path d="M28 36Q28 24 40 24H56Q68 24 68 36V144C68 153 28 153 28 144Z" fill="#000"/>
+                  </g>
+                  <g>
                     <path id="wire-body-path" d="M28 36Q28 24 40 24H56Q68 24 68 36V144C68 153 28 153 28 144Z" fill="url(#wire-body)" stroke="#62717e" stroke-width="1.15"/>
                     <path d="M28 36Q28 24 40 24H56Q68 24 68 36V144C68 153 28 153 28 144Z" fill="url(#wire-depth)"/>
                     <path id="wire-rim" d="M29.5 35Q29.5 25.3 40.5 25.3H55Q64.5 25.3 66.4 34" stroke="#f8fdff" stroke-opacity=".68" stroke-width="1.05"/>
@@ -144,7 +171,7 @@
               >
                 <svg class="tool-icon" id="glass-icon" xmlns="http://www.w3.org/2000/svg" width="96" height="160" viewBox="0 0 96 160" fill="none" aria-hidden="true" focusable="false">
                   <defs>
-                    <filter id="glass-shadow" x="-40%" y="-20%" width="190%" height="155%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="1.5" result="blur"/><feOffset in="blur" dx="1.5" dy="2.5" result="offset"/><feFlood flood-color="#32271d" flood-opacity=".23" result="color"/><feComposite in="color" in2="offset" operator="in" result="shadow"/><feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                    <filter id="glass-shadow" x="-40%" y="-20%" width="190%" height="155%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="1.5" result="blur"/><feOffset in="blur" dx="1.5" dy="2.5" result="offset"/><feFlood flood-color="#32271d" flood-opacity=".23" result="color"/><feComposite in="color" in2="offset" operator="in" result="shadow"/></filter>
                     <linearGradient id="glass-body" x1="30" y1="0" x2="66" y2="0" gradientUnits="userSpaceOnUse">
                       <stop offset="0" stop-color="#347b6b" stop-opacity=".96"/>
                       <stop offset=".08" stop-color="#c9efda" stop-opacity=".96"/>
@@ -166,7 +193,10 @@
                     <clipPath id="glass-clip"><path d="M30 28C30 18 66 18 66 28V144C66 153 30 153 30 144Z"/></clipPath>
                     <filter id="glass-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".68" numOctaves="2" seed="9"/><feColorMatrix type="saturate" values="0"/></filter>
                   </defs>
-                  <g filter="url(#glass-shadow)">
+                  <g filter="url(#glass-shadow)" aria-hidden="true">
+                    <path d="M30 28C30 18 66 18 66 28V144C66 153 30 153 30 144Z" fill="#000"/>
+                  </g>
+                  <g>
                     <path id="glass-body-path" d="M30 28C30 18 66 18 66 28V144C66 153 30 153 30 144Z" fill="url(#glass-body)" stroke="#347b6b" stroke-opacity=".78" stroke-width="1.1"/>
                     <path d="M30 28C30 18 66 18 66 28V144C66 153 30 153 30 144Z" fill="url(#glass-frost)"/>
                     <g clip-path="url(#glass-clip)">
@@ -194,7 +224,49 @@
               aria-label="Eraser"
               aria-pressed="false"
             >
-              <img class="tool-icon" src="icons/eraser-wick.svg" alt="" width="96" height="160" decoding="async" aria-hidden="true" />
+              <svg class="tool-icon" xmlns="http://www.w3.org/2000/svg" width="96" height="160" viewBox="0 0 96 160" fill="none" aria-hidden="true" focusable="false">
+                <defs>
+                  <filter id="wick-shadow" x="-40%" y="-20%" width="190%" height="155%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="1.5" result="blur"/><feOffset in="blur" dx="1.5" dy="2.5" result="offset"/><feFlood flood-color="#32271d" flood-opacity=".23" result="color"/><feComposite in="color" in2="offset" operator="in" result="shadow"/></filter>
+                  <linearGradient id="wick-copper" x1="28" y1="0" x2="68" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#65391f"/><stop offset=".16" stop-color="#ac6f3e"/><stop offset=".38" stop-color="#f0c38a"/><stop offset=".58" stop-color="#c58b51"/><stop offset=".83" stop-color="#92562e"/><stop offset="1" stop-color="#52301e"/></linearGradient>
+                  <linearGradient id="wick-strand" x1="0" y1="0" x2="12" y2="12" gradientUnits="userSpaceOnUse"><stop stop-color="#7f4927"/><stop offset=".22" stop-color="#c68d56"/><stop offset=".47" stop-color="#f3ce95"/><stop offset=".67" stop-color="#d9a569"/><stop offset="1" stop-color="#955c35"/></linearGradient>
+                  <pattern id="wick-braid" width="20" height="24" patternUnits="userSpaceOnUse">
+                    <path d="M-10 -6L30 34M-10 18L10 38M10 -10L30 10" stroke="#54351f" stroke-width="8"/>
+                    <path d="M-10 -7L30 33M-10 17L10 37M10 -11L30 9" stroke="#c48b54" stroke-width="6.8"/>
+                    <path d="M-9 -8L31 32M-9 16L11 36M11 -12L31 8" stroke="#f2c88e" stroke-width="1"/>
+                    <path d="M-10 30L30 -10M-10 6L10 -14M10 42L30 22" stroke="#654027" stroke-width="8"/>
+                    <path d="M-10 29L30 -11M-10 5L10 -15M10 41L30 21" stroke="url(#wick-strand)" stroke-width="6.7"/>
+                    <path d="M-10 27L30 -13M-10 3L10 -17M10 39L30 19" stroke="#ffe1ac" stroke-opacity=".68" stroke-width=".75"/>
+                    <path d="M-10 29L-1 20M10 9L19 0M0 43L9 34M20 23L29 14" stroke="#a76a3d" stroke-width=".65"/>
+                  </pattern>
+                  <linearGradient id="wick-shading" x1="28" y1="0" x2="68" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#311b0d" stop-opacity=".55"/><stop offset=".2" stop-color="#fff1cc" stop-opacity=".15"/><stop offset=".45" stop-color="#fff1cc" stop-opacity=".23"/><stop offset=".72" stop-color="#3b210f" stop-opacity=".1"/><stop offset="1" stop-color="#2e190d" stop-opacity=".65"/></linearGradient>
+                  <linearGradient id="wick-rubber" x1="28" y1="34" x2="68" y2="53" gradientUnits="userSpaceOnUse"><stop stop-color="#ffdad7"/><stop offset=".24" stop-color="#f7b9b9"/><stop offset=".64" stop-color="#e89da3"/><stop offset="1" stop-color="#c87885"/></linearGradient>
+                  <linearGradient id="wick-top" x1="29" y1="23" x2="66" y2="29" gradientUnits="userSpaceOnUse"><stop stop-color="#ffe4df"/><stop offset="1" stop-color="#f1b0b3"/></linearGradient>
+                  <clipPath id="wick-clip"><path d="M28 62H68V145C64 153 32 153 28 145Z"/></clipPath>
+                </defs>
+                <g filter="url(#wick-shadow)" aria-hidden="true">
+                  <path d="M28 62H68V145C64 153 32 153 28 145Z" fill="#000"/>
+                  <path d="M28 28Q28 24 32 24H64Q68 24 68 28V63Q48 66 28 63Z" fill="#000"/>
+                </g>
+                <g>
+                  <path d="M28 62H68V145C64 153 32 153 28 145Z" fill="url(#wick-copper)" stroke="#7a4b2e" stroke-width="1.1"/>
+                  <g clip-path="url(#wick-clip)">
+                    <rect x="28" y="61" width="40" height="91" fill="url(#wick-braid)"/>
+                    <rect x="28" y="61" width="40" height="91" fill="url(#wick-shading)"/>
+                    <path d="M30 64V146M33 65V147" stroke="#ffdeaa" stroke-opacity=".35" stroke-width=".6"/>
+                  </g>
+                  <path d="M28 28Q28 24 32 24H64Q68 24 68 28V63Q48 66 28 63Z" fill="url(#wick-rubber)" stroke="#be7e84" stroke-width=".9"/>
+                  <path d="M29 29L32 24.8H64L67 29Z" fill="url(#wick-top)"/>
+                  <path d="M29.8 29.3V60.8" stroke="#fff1e8" stroke-opacity=".8" stroke-width="1.2"/>
+                  <path d="M66.4 30V61.9" stroke="#b96877" stroke-opacity=".5" stroke-width="1.1"/>
+                  <path d="M32.5 61.6Q48 63.8 63.2 61.8" stroke="#e2a0a5" stroke-width=".9"/>
+                  <g stroke-linecap="round" stroke-width=".65">
+                    <path d="M35 36V51M38 40V54M42 34V47M52 41V54M56 35V47M59 39V53" stroke="#fff0e8" stroke-opacity=".3"/>
+                    <path d="M36 36V50M44 35V47M54 39V52M61 41V51" stroke="#c97b89" stroke-opacity=".18"/>
+                  </g>
+                  <path d="M29 64.5Q48 68.3 67 64.5" stroke="#5d3523" stroke-opacity=".6" stroke-width="1"/>
+                  <path d="M30 144Q48 151.2 66 144" stroke="#f2c48d" stroke-opacity=".6" stroke-width=".75"/>
+                </g>
+              </svg>
             </button>
 
             <div class="size-split" id="size-split">

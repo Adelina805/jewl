@@ -397,6 +397,7 @@ input[type="range"]:focus-visible {
 
 .tool-btn .tool-icon {
   display: block;
+  position: relative;
   width: auto;
   height: 62px;
   max-width: 39px;
@@ -407,9 +408,9 @@ input[type="range"]:focus-visible {
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
-  /* Inactive: sunk into the tray */
-  transform: translateY(17px);
-  transition: transform 180ms ease;
+  /* Inactive: sunk into the tray (top, not transform — keeps SVG vectors crisp on iOS) */
+  top: 17px;
+  transition: top 180ms ease;
 }
 
 .tool-btn svg.tool-icon {
@@ -418,7 +419,7 @@ input[type="range"]:focus-visible {
 
 /* Active: still seated in the tray, just less sunk than inactive */
 .tool-btn.active .tool-icon {
-  transform: translateY(8px);
+  top: 8px;
 }
 
 .preset-library {
@@ -897,7 +898,7 @@ input[type="range"]:focus-visible {
   .tool-btn .tool-icon {
     height: 58px;
     max-width: 35px;
-    transform: translateY(15px);
+    top: 15px;
   }
 
   .tool-btn svg.tool-icon {
@@ -905,7 +906,7 @@ input[type="range"]:focus-visible {
   }
 
   .tool-btn.active .tool-icon {
-    transform: translateY(7px);
+    top: 7px;
   }
 
   .size-btn {
