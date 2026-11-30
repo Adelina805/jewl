@@ -70,22 +70,7 @@
 
       <footer class="chrome bottom">
         <div class="dock" role="toolbar" aria-label="Drawing tools">
-          <div class="dock-tools" role="group" aria-label="Tools">
-            <button
-              type="button"
-              class="tool-btn active"
-              data-tool="draw"
-              id="tool-draw"
-              title="Draw (D)"
-              aria-label="Draw"
-              aria-pressed="true"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 19l7-7 3 3-7 7-3-3z" />
-                <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
-                <path d="M2 2l7.586 7.586" />
-              </svg>
-            </button>
+          <div class="dock-tray" role="group" aria-label="Tools">
             <button
               type="button"
               class="tool-btn"
@@ -95,10 +80,111 @@
               aria-label="Select"
               aria-pressed="false"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M4 4l7.07 17 2.51-7.39L21 11.07 4 4z" />
-              </svg>
+              <img class="tool-icon" src="icons/tweezers.svg" alt="" width="96" height="160" decoding="async" aria-hidden="true" />
             </button>
+
+            <div class="tool-split" data-material="metal" id="metal-split">
+              <button
+                type="button"
+                class="tool-btn active"
+                data-tool="metal"
+                id="tool-metal"
+                title="Draw metal (D)"
+                aria-label="Draw metal"
+                aria-pressed="true"
+                aria-haspopup="true"
+                aria-expanded="false"
+                aria-controls="metal-library"
+              >
+                <svg class="tool-icon" id="metal-icon" xmlns="http://www.w3.org/2000/svg" width="96" height="160" viewBox="0 0 96 160" fill="none" aria-hidden="true" focusable="false">
+                  <defs>
+                    <filter id="wire-shadow" x="-40%" y="-20%" width="190%" height="155%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="1.5" result="blur"/><feOffset in="blur" dx="1.5" dy="2.5" result="offset"/><feFlood flood-color="#32271d" flood-opacity=".23" result="color"/><feComposite in="color" in2="offset" operator="in" result="shadow"/><feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                    <linearGradient id="wire-body" x1="28" y1="0" x2="68" y2="0" gradientUnits="userSpaceOnUse">
+                      <stop offset="0" stop-color="#526170"/><stop offset=".055" stop-color="#7d8c99"/>
+                      <stop offset=".16" stop-color="#b7c4ce"/><stop offset=".32" stop-color="#edf5fa"/>
+                      <stop offset=".4" stop-color="#fff"/><stop offset=".53" stop-color="#d7e2eb"/>
+                      <stop offset=".72" stop-color="#9caaba"/><stop offset=".88" stop-color="#7b8795"/>
+                      <stop offset=".96" stop-color="#b1bfca"/><stop offset="1" stop-color="#56636f"/>
+                    </linearGradient>
+                    <linearGradient id="wire-depth" x1="0" y1="30" x2="0" y2="151" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#fff" stop-opacity=".12"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#253442" stop-opacity=".19"/>
+                    </linearGradient>
+                    <clipPath id="wire-clip"><path d="M28 36Q28 24 40 24H56Q68 24 68 36V144C68 153 28 153 28 144Z"/></clipPath>
+                  </defs>
+                  <g filter="url(#wire-shadow)">
+                    <path id="wire-body-path" d="M28 36Q28 24 40 24H56Q68 24 68 36V144C68 153 28 153 28 144Z" fill="url(#wire-body)" stroke="#62717e" stroke-width="1.15"/>
+                    <path d="M28 36Q28 24 40 24H56Q68 24 68 36V144C68 153 28 153 28 144Z" fill="url(#wire-depth)"/>
+                    <path id="wire-rim" d="M29.5 35Q29.5 25.3 40.5 25.3H55Q64.5 25.3 66.4 34" stroke="#f8fdff" stroke-opacity=".68" stroke-width="1.05"/>
+                    <g clip-path="url(#wire-clip)" stroke-linecap="round">
+                      <path d="M33 42V135M36 66V120M58 40V139M62 53V117" stroke="#fff" stroke-opacity=".12" stroke-width=".55"/>
+                      <path id="wire-shade-lines" d="M38 43V102M54 68V144M64 36V92" stroke="#344755" stroke-opacity=".12" stroke-width=".5"/>
+                      <path d="M42 40V139" stroke="#fff" stroke-opacity=".52" stroke-width="1.1"/>
+                      <path d="M31 40V142" stroke="#f1faff" stroke-opacity=".4" stroke-width=".7"/>
+                    </g>
+                    <path id="wire-base-dark" d="M29 143.8C29 151.4 67 151.4 67 143.8" stroke="#3b4a56" stroke-opacity=".44" stroke-width="1"/>
+                    <path id="wire-base-light" d="M32 146C39 149.2 55.5 149.6 62.4 147.3" stroke="#eef6fb" stroke-opacity=".65" stroke-width=".7"/>
+                  </g>
+                </svg>
+              </button>
+              <div class="preset-library" id="metal-library" role="listbox" aria-label="Metal presets" hidden></div>
+            </div>
+
+            <div class="tool-split" data-material="glass" id="glass-split">
+              <button
+                type="button"
+                class="tool-btn"
+                data-tool="glass"
+                id="tool-glass"
+                title="Draw glass (G)"
+                aria-label="Draw glass"
+                aria-pressed="false"
+                aria-haspopup="true"
+                aria-expanded="false"
+                aria-controls="glass-library"
+              >
+                <svg class="tool-icon" id="glass-icon" xmlns="http://www.w3.org/2000/svg" width="96" height="160" viewBox="0 0 96 160" fill="none" aria-hidden="true" focusable="false">
+                  <defs>
+                    <filter id="glass-shadow" x="-40%" y="-20%" width="190%" height="155%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="1.5" result="blur"/><feOffset in="blur" dx="1.5" dy="2.5" result="offset"/><feFlood flood-color="#32271d" flood-opacity=".23" result="color"/><feComposite in="color" in2="offset" operator="in" result="shadow"/><feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                    <linearGradient id="glass-body" x1="30" y1="0" x2="66" y2="0" gradientUnits="userSpaceOnUse">
+                      <stop offset="0" stop-color="#347b6b" stop-opacity=".96"/>
+                      <stop offset=".08" stop-color="#c9efda" stop-opacity=".96"/>
+                      <stop offset=".24" stop-color="#c9efda" stop-opacity=".9"/>
+                      <stop offset=".48" stop-color="#79c4a8" stop-opacity=".86"/>
+                      <stop offset=".77" stop-color="#79c4a8" stop-opacity=".92"/>
+                      <stop offset=".95" stop-color="#347b6b" stop-opacity=".9"/>
+                      <stop offset="1" stop-color="#c9efda" stop-opacity=".94"/>
+                    </linearGradient>
+                    <linearGradient id="glass-top" x1="33" y1="22" x2="65" y2="30" gradientUnits="userSpaceOnUse">
+                      <stop offset="0" stop-color="#e9fff1" stop-opacity=".94"/><stop offset="1" stop-color="#79c4a8" stop-opacity=".86"/>
+                    </linearGradient>
+                    <linearGradient id="glass-frost" x1="33" y1="28" x2="64" y2="149" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#fff" stop-opacity=".19"/><stop offset=".62" stop-color="#fff" stop-opacity=".06"/><stop offset="1" id="glass-frost-deep" stop-color="#235b4a" stop-opacity=".14"/>
+                    </linearGradient>
+                    <linearGradient id="glass-shine" x1="38" y1="39" x2="41" y2="132" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#fff" stop-opacity=".63"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/>
+                    </linearGradient>
+                    <clipPath id="glass-clip"><path d="M30 28C30 18 66 18 66 28V144C66 153 30 153 30 144Z"/></clipPath>
+                    <filter id="glass-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".68" numOctaves="2" seed="9"/><feColorMatrix type="saturate" values="0"/></filter>
+                  </defs>
+                  <g filter="url(#glass-shadow)">
+                    <path id="glass-body-path" d="M30 28C30 18 66 18 66 28V144C66 153 30 153 30 144Z" fill="url(#glass-body)" stroke="#347b6b" stroke-opacity=".78" stroke-width="1.1"/>
+                    <path d="M30 28C30 18 66 18 66 28V144C66 153 30 153 30 144Z" fill="url(#glass-frost)"/>
+                    <g clip-path="url(#glass-clip)">
+                      <path d="M36.2 31C36 58 36.7 105 37.8 139" stroke="url(#glass-shine)" stroke-width="3" stroke-linecap="round"/>
+                      <rect x="30" y="21" width="36" height="131" filter="url(#glass-grain)" opacity=".085" style="mix-blend-mode:soft-light"/>
+                      <path id="glass-edge-r" d="M61 36V139" stroke="#ddffed" stroke-opacity=".38" stroke-width=".8"/>
+                      <path id="glass-edge-l" d="M31.5 37V139" stroke="#e4ffef" stroke-opacity=".55" stroke-width=".8"/>
+                    </g>
+                    <ellipse cx="48" cy="26.4" rx="17" ry="4.7" fill="url(#glass-top)"/>
+                    <path id="glass-rim-top" d="M31.3 26.1C33.7 20.5 58.1 19.8 64.7 25.8" stroke="#effff2" stroke-opacity=".88" stroke-width="1"/>
+                    <path id="glass-rim-bot" d="M32.2 144.1C34.4 150.3 60.9 150.3 63.8 144.1" stroke="#b1ebc9" stroke-opacity=".8" stroke-width="1.1"/>
+                    <path id="glass-rim-bot-hi" d="M36 146.2C42 148 53 148 58.3 146.5" stroke="#e8fff2" stroke-opacity=".65" stroke-width=".75"/>
+                  </g>
+                </svg>
+              </button>
+              <div class="preset-library" id="glass-library" role="listbox" aria-label="Glass presets" hidden></div>
+            </div>
+
             <button
               type="button"
               class="tool-btn"
@@ -108,71 +194,8 @@
               aria-label="Eraser"
               aria-pressed="false"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21" />
-                <path d="m5.082 11.09 8.828 8.828" />
-              </svg>
+              <img class="tool-icon" src="icons/eraser-wick.svg" alt="" width="96" height="160" decoding="async" aria-hidden="true" />
             </button>
-          </div>
-
-          <div class="dock-sep" aria-hidden="true"></div>
-
-          <div class="dock-materials" role="group" aria-label="Materials">
-            <div class="material-split" data-material="metal" id="metal-split">
-              <button
-                type="button"
-                class="material-main active"
-                id="metal-main"
-                title="Metal"
-                aria-label="Metal"
-                aria-pressed="true"
-              >
-                <span class="swatch metal" id="metal-swatch" aria-hidden="true"></span>
-              </button>
-              <button
-                type="button"
-                class="material-chevron"
-                id="metal-chevron"
-                title="Metal presets"
-                aria-label="Metal presets"
-                aria-haspopup="true"
-                aria-expanded="false"
-                aria-controls="metal-library"
-              >
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M6 9l6 6 6-6" />
-                </svg>
-              </button>
-              <div class="preset-library" id="metal-library" role="listbox" aria-label="Metal presets" hidden></div>
-            </div>
-
-            <div class="material-split" data-material="glass" id="glass-split">
-              <button
-                type="button"
-                class="material-main"
-                id="glass-main"
-                title="Glass"
-                aria-label="Glass"
-                aria-pressed="false"
-              >
-                <span class="swatch" id="glass-swatch" aria-hidden="true"></span>
-              </button>
-              <button
-                type="button"
-                class="material-chevron"
-                id="glass-chevron"
-                title="Glass presets"
-                aria-label="Glass presets"
-                aria-haspopup="true"
-                aria-expanded="false"
-                aria-controls="glass-library"
-              >
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M6 9l6 6 6-6" />
-                </svg>
-              </button>
-              <div class="preset-library" id="glass-library" role="listbox" aria-label="Glass presets" hidden></div>
-            </div>
 
             <div class="size-split" id="size-split">
               <button

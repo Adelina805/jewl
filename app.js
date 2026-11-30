@@ -24,19 +24,14 @@
   let clearArmTimer = 0;
   const CLEAR_ARM_MS = 3500;
   const dock = document.querySelector(".dock");
-  const drawBtn = document.getElementById("tool-draw");
   const selectBtn = document.getElementById("tool-select");
+  const metalBtn = document.getElementById("tool-metal");
+  const glassBtn = document.getElementById("tool-glass");
   const eraseBtn = document.getElementById("tool-erase");
   const metalSplit = document.getElementById("metal-split");
   const glassSplit = document.getElementById("glass-split");
-  const metalMain = document.getElementById("metal-main");
-  const glassMain = document.getElementById("glass-main");
-  const metalChevron = document.getElementById("metal-chevron");
-  const glassChevron = document.getElementById("glass-chevron");
   const metalLibrary = document.getElementById("metal-library");
   const glassLibrary = document.getElementById("glass-library");
-  const metalSwatch = document.getElementById("metal-swatch");
-  const glassSwatch = document.getElementById("glass-swatch");
   const eraseCursorEl = document.getElementById("erase-cursor");
 
   const SIZE_MIN = 4;
@@ -287,8 +282,8 @@
     openLibrary = null;
     metalLibrary.hidden = true;
     glassLibrary.hidden = true;
-    metalChevron.setAttribute("aria-expanded", "false");
-    glassChevron.setAttribute("aria-expanded", "false");
+    metalBtn.setAttribute("aria-expanded", "false");
+    glassBtn.setAttribute("aria-expanded", "false");
     sizePanel.hidden = true;
     sizeBtn.setAttribute("aria-expanded", "false");
     closeColorPicker();
@@ -348,23 +343,110 @@
     setThickness(n);
   }
 
-  function syncMaterialSwatches() {
+  function mixHex(a, b, t) {
+    const ar = hexToRgb(a);
+    const br = hexToRgb(b);
+    return rgbToHex(
+      ar[0] + (br[0] - ar[0]) * t,
+      ar[1] + (br[1] - ar[1]) * t,
+      ar[2] + (br[2] - ar[2]) * t
+    );
+  }
+
+  function towardWhite(hex, t) {
+    const [r, g, b] = hexToRgb(hex);
+    return rgbToHex(r + (1 - r) * t, g + (1 - g) * t, b + (1 - b) * t);
+  }
+
+  function towardBlack(hex, t) {
+    const [r, g, b] = hexToRgb(hex);
+    return rgbToHex(r * (1 - t), g * (1 - t), b * (1 - t));
+  }
+
+  function setGradientStops(gradientId, colors) {
+    const grad = document.getElementById(gradientId);
+    if (!grad) return;
+    const stops = grad.querySelectorAll("stop");
+    colors.forEach((c, i) => {
+      if (stops[i]) stops[i].setAttribute("stop-color", c);
+    });
+  }
+
+  function tintMetalIcon(pair) {
+    const deep = pair.deep;
+    const light = pair.light;
+    const mid = mixHex(deep, light, 0.45);
+    const midLight = mixHex(deep, light, 0.72);
+    const hi = towardWhite(light, 0.85);
+    const edge = towardBlack(deep, 0.12);
+    setGradientStops("wire-body", [
+      edge,
+      mid,
+      midLight,
+      light,
+      hi,
+      light,
+      mid,
+      mixHex(deep, light, 0.3),
+      midLight,
+      edge,
+    ]);
+    const bodyPath = document.getElementById("wire-body-path");
+    if (bodyPath) bodyPath.setAttribute("stroke", mid);
+    const rim = document.getElementById("wire-rim");
+    if (rim) rim.setAttribute("stroke", hi);
+    const shade = document.getElementById("wire-shade-lines");
+    if (shade) shade.setAttribute("stroke", towardBlack(deep, 0.35));
+    const baseDark = document.getElementById("wire-base-dark");
+    if (baseDark) baseDark.setAttribute("stroke", towardBlack(deep, 0.25));
+    const baseLight = document.getElementById("wire-base-light");
+    if (baseLight) baseLight.setAttribute("stroke", towardWhite(light, 0.55));
+  }
+
+  function tintGlassIcon(pair) {
+    const deep = pair.deep;
+    const light = pair.light;
+    const mid = mixHex(deep, light, 0.5);
+    const frost = towardWhite(light, 0.55);
+    setGradientStops("glass-body", [
+      deep,
+      frost,
+      light,
+      mid,
+      mid,
+      deep,
+      frost,
+    ]);
+    setGradientStops("glass-top", [towardWhite(light, 0.7), mid]);
+    const frostDeep = document.getElementById("glass-frost-deep");
+    if (frostDeep) frostDeep.setAttribute("stop-color", towardBlack(deep, 0.15));
+    const bodyPath = document.getElementById("glass-body-path");
+    if (bodyPath) bodyPath.setAttribute("stroke", deep);
+    const edgeR = document.getElementById("glass-edge-r");
+    if (edgeR) edgeR.setAttribute("stroke", frost);
+    const edgeL = document.getElementById("glass-edge-l");
+    if (edgeL) edgeL.setAttribute("stroke", towardWhite(light, 0.45));
+    const rimTop = document.getElementById("glass-rim-top");
+    if (rimTop) rimTop.setAttribute("stroke", towardWhite(light, 0.75));
+    const rimBot = document.getElementById("glass-rim-bot");
+    if (rimBot) rimBot.setAttribute("stroke", mixHex(deep, light, 0.65));
+    const rimBotHi = document.getElementById("glass-rim-bot-hi");
+    if (rimBotHi) rimBotHi.setAttribute("stroke", frost);
+  }
+
+  function syncMaterialLabels() {
     const metal = metalPresetById(metalPreset);
     const metalCustomOn = isCustomHex(metalPreset);
-    metalSwatch.dataset.preset = metalCustomOn ? "custom" : metal.id;
-    metalSwatch.style.setProperty("--sw-light", metal.light);
-    metalSwatch.style.setProperty("--sw-deep", metal.deep);
-    metalMain.title = `${metal.name} metal`;
-    metalMain.setAttribute("aria-label", `${metal.name} metal`);
+    metalBtn.title = `${metal.name} metal (D)`;
+    metalBtn.setAttribute("aria-label", `${metal.name} metal`);
+    tintMetalIcon(metal);
 
     const glass = glassColorById(glassColor);
     const glassCustomOn = isCustomHex(glassColor);
-    glassSwatch.style.setProperty("--sw-light", glass.light);
-    glassSwatch.style.setProperty("--sw-deep", glass.deep);
-    glassMain.title = `${glass.name} glass`;
-    glassMain.setAttribute("aria-label", `${glass.name} glass`);
+    glassBtn.title = `${glass.name} glass (G)`;
+    glassBtn.setAttribute("aria-label", `${glass.name} glass`);
+    tintGlassIcon(glass);
 
-    // Palette custom buttons stay rainbow; only the dock swatch shows the picked color.
     metalLibrary.querySelectorAll(".preset-swatch").forEach((b) => {
       const on =
         b.dataset.preset === "custom"
@@ -385,27 +467,21 @@
   }
 
   function syncDock() {
-    const toolBtns = [
-      [drawBtn, "draw"],
-      [selectBtn, "select"],
-      [eraseBtn, "erase"],
-    ];
-    for (const [btn, id] of toolBtns) {
-      const on = tool === id;
-      btn.classList.toggle("active", on);
-      btn.setAttribute("aria-pressed", String(on));
-    }
+    const selectOn = tool === "select";
+    const eraseOn = tool === "erase";
+    const metalOn = tool === "draw" && material === "metal";
+    const glassOn = tool === "draw" && material === "glass";
 
-    const metalOn = material === "metal";
-    const glassOn = material === "glass";
-    metalSplit.classList.toggle("active", metalOn);
-    glassSplit.classList.toggle("active", glassOn);
-    metalMain.classList.toggle("active", metalOn);
-    glassMain.classList.toggle("active", glassOn);
-    metalMain.setAttribute("aria-pressed", String(metalOn));
-    glassMain.setAttribute("aria-pressed", String(glassOn));
+    selectBtn.classList.toggle("active", selectOn);
+    selectBtn.setAttribute("aria-pressed", String(selectOn));
+    eraseBtn.classList.toggle("active", eraseOn);
+    eraseBtn.setAttribute("aria-pressed", String(eraseOn));
+    metalBtn.classList.toggle("active", metalOn);
+    metalBtn.setAttribute("aria-pressed", String(metalOn));
+    glassBtn.classList.toggle("active", glassOn);
+    glassBtn.setAttribute("aria-pressed", String(glassOn));
 
-    syncMaterialSwatches();
+    syncMaterialLabels();
   }
 
   function resize() {
@@ -740,6 +816,13 @@
     return root;
   }
 
+  function setMaterialLibraryExpanded(which) {
+    const isMetal = which === "metal";
+    const isGlass = which === "glass";
+    metalBtn.setAttribute("aria-expanded", String(isMetal));
+    glassBtn.setAttribute("aria-expanded", String(isGlass));
+  }
+
   function openCustomColorPicker(which) {
     const host = which === "metal" ? metalSplit : glassSplit;
     const picker = ensureColorPicker();
@@ -750,8 +833,7 @@
     const isMetal = which === "metal";
     metalLibrary.hidden = !isMetal;
     glassLibrary.hidden = isMetal;
-    metalChevron.setAttribute("aria-expanded", String(isMetal));
-    glassChevron.setAttribute("aria-expanded", String(!isMetal));
+    setMaterialLibraryExpanded(which);
     sizePanel.hidden = true;
     sizeBtn.setAttribute("aria-expanded", "false");
 
@@ -779,11 +861,10 @@
     const isMetal = which === "metal";
     metalLibrary.hidden = !isMetal;
     glassLibrary.hidden = isMetal;
-    metalChevron.setAttribute("aria-expanded", String(isMetal));
-    glassChevron.setAttribute("aria-expanded", String(!isMetal));
+    setMaterialLibraryExpanded(which);
     sizePanel.hidden = true;
     sizeBtn.setAttribute("aria-expanded", "false");
-    syncMaterialSwatches();
+    syncMaterialLabels();
   }
 
   function toggleSizePanel() {
@@ -795,11 +876,19 @@
     openLibrary = "size";
     metalLibrary.hidden = true;
     glassLibrary.hidden = true;
-    metalChevron.setAttribute("aria-expanded", "false");
-    glassChevron.setAttribute("aria-expanded", "false");
+    setMaterialLibraryExpanded(null);
     sizePanel.hidden = false;
     sizeBtn.setAttribute("aria-expanded", "true");
     syncSizeUi();
+  }
+
+  /** Activate metal/glass draw, or open its preset library when already active. */
+  function activateDrawMaterial(which) {
+    if (tool === "draw" && material === which) {
+      toggleLibrary(which);
+      return;
+    }
+    setMaterial(which);
   }
 
   function buildSizePresets() {
@@ -2254,20 +2343,10 @@
   clearBtn.addEventListener("click", onClearClick);
   downloadBtn.addEventListener("click", downloadPng);
 
-  drawBtn.addEventListener("click", () => setTool("draw"));
   selectBtn.addEventListener("click", () => setTool("select"));
   eraseBtn.addEventListener("click", () => setTool("erase"));
-
-  metalMain.addEventListener("click", () => setMaterial("metal"));
-  glassMain.addEventListener("click", () => setMaterial("glass"));
-  metalChevron.addEventListener("click", (e) => {
-    e.stopPropagation();
-    toggleLibrary("metal");
-  });
-  glassChevron.addEventListener("click", (e) => {
-    e.stopPropagation();
-    toggleLibrary("glass");
-  });
+  metalBtn.addEventListener("click", () => activateDrawMaterial("metal"));
+  glassBtn.addEventListener("click", () => activateDrawMaterial("glass"));
   sizeBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     toggleSizePanel();
