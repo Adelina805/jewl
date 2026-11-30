@@ -309,20 +309,33 @@ input[type="range"]:focus-visible {
   gap: 0.4rem;
   padding: 0.28rem 0.4rem;
   border-radius: 999px;
+  overflow: hidden;
   background: var(--chrome);
   border: 1px solid var(--chrome-border);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+}
+
+.dock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("wood.webp") center / cover no-repeat;
+  opacity: 0.8;
+  pointer-events: none;
+  z-index: 0;
 }
 
 .dock-tools,
 .dock-materials {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
 }
 
 .dock-sep {
+  position: relative;
+  z-index: 1;
   width: 1px;
   height: 1.2rem;
   margin: 0 0.2rem;
