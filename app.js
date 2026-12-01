@@ -2770,7 +2770,26 @@
     }
   });
 
-  window.addEventListener("resize", resize);
+  /** Coalesce resize work — Safari visualViewport fires often as chrome animates. */
+  let resizeRaf = 0;
+  function scheduleResize() {
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      resize();
+    });
+  }
+
+  window.addEventListener("resize", scheduleResize);
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", scheduleResize);
+    window.visualViewport.addEventListener("scroll", scheduleResize);
+  }
+
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(scheduleResize).observe(stage);
+  }
 
   buildLibraries();
   buildSizePresets();
