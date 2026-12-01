@@ -90,11 +90,14 @@ body.is-ready::after {
 }
 
 .chrome.bottom {
+  position: relative;
   align-self: end;
   justify-content: center;
   flex-wrap: wrap;
   gap: 0.85rem 1.35rem;
   padding: 0.35rem 0.15rem 0.15rem;
+  /* Reserve space while .dock is absolutely positioned. */
+  min-height: calc(3.45rem + 0.5rem);
   animation: settle 700ms ease-out 80ms both;
 }
 
@@ -311,10 +314,15 @@ input[type="range"]:focus-visible {
 }
 
 .dock {
-  position: relative;
+  --dock-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --dock-dur: 280ms;
+  position: absolute;
+  left: 50%;
+  bottom: 0.15rem;
+  transform: translateX(-50%);
   display: inline-flex;
   align-items: flex-end;
-  padding: 0 0.7rem;
+  padding: 0 0.7rem 0 0.05rem;
   border-radius: 999px;
   background: var(--chrome);
   border: 1px solid rgba(80, 58, 38, 0.28);
@@ -326,6 +334,55 @@ input[type="range"]:focus-visible {
   max-width: min(100%, 22rem);
   box-sizing: border-box;
   overflow: visible;
+  transition:
+    left var(--dock-dur) var(--dock-ease),
+    transform var(--dock-dur) var(--dock-ease),
+    width var(--dock-dur) var(--dock-ease),
+    max-width var(--dock-dur) var(--dock-ease),
+    padding var(--dock-dur) var(--dock-ease);
+}
+
+.dock.is-dock-clip {
+  overflow: hidden;
+}
+
+/* Temporarily disable motion while measuring natural expanded width. */
+.dock.is-dock-measure,
+.dock.is-dock-measure .dock-tray,
+.dock.is-dock-measure .dock-grab,
+.dock.is-dock-measure .tool-btn,
+.dock.is-dock-measure .tool-split,
+.dock.is-dock-measure .size-split {
+  transition: none !important;
+}
+
+.dock.is-compact {
+  left: 0.15rem;
+  transform: translateX(0);
+  width: 3.45rem;
+  min-width: 3.45rem;
+  max-width: 3.45rem;
+  padding: 0;
+  justify-content: center;
+  /* Keep overflow visible so the active tool can rise above the circle. */
+  overflow: visible;
+  cursor: pointer;
+}
+
+/* Only the tool button counts — preset swatches also use .active. */
+.dock.is-compact .tool-btn.active,
+.dock.is-compact .tool-split:has(> .tool-btn.active) {
+  width: 3.45rem;
+  min-width: 3.45rem;
+}
+
+.dock.is-compact .tool-split:has(> .tool-btn.active) .tool-btn.active {
+  width: 100%;
+  min-width: 0;
+}
+
+.dock.is-compact .tool-btn.active .tool-icon {
+  top: 6px;
 }
 
 .dock::before {
@@ -373,6 +430,89 @@ input[type="range"]:focus-visible {
   gap: 0.2rem;
   height: 100%;
   max-width: 100%;
+  transition: gap var(--dock-dur) var(--dock-ease);
+}
+
+.dock.is-compact .dock-tray {
+  gap: 0;
+  pointer-events: none;
+}
+
+/* Collapse inactive tools / size / grab into the compact circle. */
+.dock.is-compact .dock-tray > .tool-btn:not(.active),
+.dock.is-compact .tool-split:not(:has(> .tool-btn.active)),
+.dock.is-compact .size-split,
+.dock.is-compact .dock-grab {
+  opacity: 0;
+  width: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border-width: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dock-grab {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 0.72rem;
+  min-width: 0.72rem;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #f7f0e4;
+  opacity: 1;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    opacity 160ms ease,
+    color 160ms ease,
+    width var(--dock-dur) var(--dock-ease),
+    min-width var(--dock-dur) var(--dock-ease),
+    margin var(--dock-dur) var(--dock-ease);
+}
+
+.dock-grab:hover,
+.dock-grab:focus-visible {
+  color: #fffaf2;
+}
+
+.dock-grab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.dock-grab:active {
+  cursor: grabbing;
+}
+
+.dock-grab-bar {
+  display: block;
+  width: 0.2rem;
+  height: 1rem;
+  border-radius: 999px;
+  background: currentColor;
+  box-shadow:
+    0 0.5px 0 rgba(90, 65, 40, 0.22),
+    0 0 0 0.5px rgba(255, 252, 245, 0.55);
+}
+
+.tool-split,
+.size-split {
+  transition:
+    opacity var(--dock-dur) var(--dock-ease),
+    width var(--dock-dur) var(--dock-ease),
+    min-width var(--dock-dur) var(--dock-ease),
+    margin var(--dock-dur) var(--dock-ease),
+    padding var(--dock-dur) var(--dock-ease);
 }
 
 .tool-split {
@@ -397,7 +537,13 @@ input[type="range"]:focus-visible {
   overflow: visible;
   clip-path: inset(-2.25rem 0 0 0);
   -webkit-tap-highlight-color: transparent;
-  transition: transform 180ms ease;
+  transition:
+    transform 180ms ease,
+    opacity var(--dock-dur) var(--dock-ease),
+    width var(--dock-dur) var(--dock-ease),
+    min-width var(--dock-dur) var(--dock-ease),
+    margin var(--dock-dur) var(--dock-ease),
+    padding var(--dock-dur) var(--dock-ease);
 }
 
 .tool-btn .tool-icon {
@@ -874,6 +1020,7 @@ input[type="range"]:focus-visible {
 
   .chrome.bottom {
     gap: 0.7rem;
+    min-height: calc(3.25rem + 0.5rem);
   }
 
   .actions {
@@ -892,8 +1039,34 @@ input[type="range"]:focus-visible {
 
   .dock {
     height: 3.25rem;
-    padding: 0 0.5rem;
+    padding: 0 0.5rem 0 0.04rem;
     max-width: min(100%, 21rem);
+  }
+
+  .dock.is-compact {
+    width: 3.25rem;
+    min-width: 3.25rem;
+    max-width: 3.25rem;
+    padding: 0;
+  }
+
+  .dock.is-compact .tool-btn.active,
+  .dock.is-compact .tool-split:has(> .tool-btn.active) {
+    width: 3.25rem;
+    min-width: 3.25rem;
+  }
+
+  .dock.is-compact .tool-btn.active .tool-icon {
+    top: 5px;
+  }
+
+  .dock-grab {
+    width: 0.65rem;
+    min-width: 0.65rem;
+  }
+
+  .dock-grab-bar {
+    height: 0.9rem;
   }
 
   .dock-tray {
@@ -956,6 +1129,15 @@ input[type="range"]:focus-visible {
   .chrome.top,
   .chrome.bottom {
     animation: none;
+  }
+
+  .dock,
+  .dock-tray,
+  .dock-grab,
+  .tool-btn,
+  .tool-split,
+  .size-split {
+    transition: none;
   }
 
   #clear.is-confirm::before {

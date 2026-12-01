@@ -27,6 +27,7 @@
   let clearArmTimer = 0;
   const CLEAR_ARM_MS = 3500;
   const dock = document.querySelector(".dock");
+  const dockGrab = document.getElementById("dock-grab");
   const selectBtn = document.getElementById("tool-select");
   const metalBtn = document.getElementById("tool-metal");
   const glassBtn = document.getElementById("tool-glass");
@@ -36,6 +37,9 @@
   const metalLibrary = document.getElementById("metal-library");
   const glassLibrary = document.getElementById("glass-library");
   const eraseCursorEl = document.getElementById("erase-cursor");
+  let dockCompact = false;
+  let dockWidthClearTimer = 0;
+  let dockSwipe = null;
 
   const SIZE_MIN = 4;
   const SIZE_MAX = 100;
@@ -290,6 +294,74 @@
     sizePanel.hidden = true;
     sizeBtn.setAttribute("aria-expanded", "false");
     closeColorPicker();
+  }
+
+  function dockReduceMotion() {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  function clearDockWidthInline() {
+    if (dockWidthClearTimer) {
+      clearTimeout(dockWidthClearTimer);
+      dockWidthClearTimer = 0;
+    }
+    dock.style.width = "";
+    // Drop clip after the width tween so active tool icons can rise above the pill.
+    dock.classList.remove("is-dock-clip");
+  }
+
+  function setDockCompact(next) {
+    if (next === dockCompact) return;
+    if (next) closeLibraries();
+
+    const reduce = dockReduceMotion();
+    if (dockWidthClearTimer) {
+      clearTimeout(dockWidthClearTimer);
+      dockWidthClearTimer = 0;
+    }
+
+    dock.setAttribute("aria-expanded", String(!next));
+    dockGrab.setAttribute(
+      "aria-label",
+      next ? "Expand tools" : "Collapse tools"
+    );
+    dockGrab.title = next ? "Expand" : "Collapse";
+    dockGrab.toggleAttribute("inert", next);
+    dock.querySelector(".dock-tray").toggleAttribute("inert", next);
+
+    if (reduce) {
+      dockCompact = next;
+      dock.classList.toggle("is-compact", next);
+      dock.style.width = "";
+      dock.classList.remove("is-dock-clip");
+      return;
+    }
+
+    dock.classList.add("is-dock-clip");
+    const startW = dock.getBoundingClientRect().width;
+    dock.style.width = `${startW}px`;
+
+    dockCompact = next;
+
+    if (next) {
+      dock.classList.add("is-compact");
+      void dock.offsetWidth;
+      dock.style.width = `${dock.offsetHeight}px`;
+    } else {
+      // Measure full width off-screen from the transition timeline, stay compact, then animate.
+      dock.classList.add("is-dock-measure");
+      dock.classList.remove("is-compact");
+      dock.style.width = "auto";
+      const endW = dock.getBoundingClientRect().width;
+      dock.classList.add("is-compact");
+      dock.style.width = `${startW}px`;
+      dock.classList.remove("is-dock-measure");
+      void dock.offsetWidth;
+      dock.classList.remove("is-compact");
+      dock.style.width = `${endW}px`;
+    }
+
+    dockWidthClearTimer = window.setTimeout(clearDockWidthInline, 320);
   }
 
   function sizeActiveKey() {
@@ -2462,6 +2534,64 @@
     toggleSizePanel();
   });
   sizePanel.addEventListener("pointerdown", (e) => e.stopPropagation());
+
+  dockGrab.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (!dockCompact) setDockCompact(true);
+  });
+
+  dock.addEventListener("click", (e) => {
+    if (!dockCompact) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setDockCompact(false);
+  });
+
+  dock.addEventListener("pointerdown", (e) => {
+    if (e.button != null && e.button !== 0) return;
+    if (
+      e.target instanceof Element &&
+      (e.target.closest(".preset-library") ||
+        e.target.closest(".size-panel") ||
+        e.target.closest(".color-picker"))
+    ) {
+      return;
+    }
+    dockSwipe = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      swiped: false,
+    };
+  });
+
+  dock.addEventListener("pointermove", (e) => {
+    if (!dockSwipe || dockSwipe.id !== e.pointerId) return;
+    const dx = e.clientX - dockSwipe.x;
+    const dy = e.clientY - dockSwipe.y;
+    if (!dockCompact && !dockSwipe.swiped && dx <= -40 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+      dockSwipe.swiped = true;
+      setDockCompact(true);
+    }
+  });
+
+  function endDockSwipe(e) {
+    if (!dockSwipe || dockSwipe.id !== e.pointerId) return;
+    const swiped = dockSwipe.swiped;
+    dockSwipe = null;
+    if (swiped) {
+      // Swallow the click that follows a successful collapse swipe.
+      const sink = (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        dock.removeEventListener("click", sink, true);
+      };
+      dock.addEventListener("click", sink, true);
+    }
+  }
+
+  dock.addEventListener("pointerup", endDockSwipe);
+  dock.addEventListener("pointercancel", endDockSwipe);
 
   document.addEventListener("pointerdown", (e) => {
     if (clearArmed && !clearBtn.contains(e.target)) disarmClearConfirm();

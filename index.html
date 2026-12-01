@@ -73,7 +73,16 @@
       </main>
 
       <footer class="chrome bottom">
-        <div class="dock" role="toolbar" aria-label="Drawing tools">
+        <div class="dock" role="toolbar" aria-label="Drawing tools" aria-expanded="true">
+          <button
+            type="button"
+            class="dock-grab"
+            id="dock-grab"
+            aria-label="Collapse tools"
+            title="Collapse"
+          >
+            <span class="dock-grab-bar" aria-hidden="true"></span>
+          </button>
           <div class="dock-tray" role="group" aria-label="Tools">
             <button
               type="button"
