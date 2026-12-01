@@ -337,8 +337,8 @@ input[type="range"]:focus-visible {
   max-width: min(100%, 22rem);
   box-sizing: border-box;
   overflow: visible;
+  /* Transform only while .is-dock-clip (expand/collapse); load/resize snaps --dock-x. */
   transition:
-    transform var(--dock-dur) var(--dock-ease),
     width var(--dock-dur) var(--dock-ease),
     max-width var(--dock-dur) var(--dock-ease),
     padding var(--dock-dur) var(--dock-ease);
@@ -348,6 +348,11 @@ input[type="range"]:focus-visible {
 .dock.is-dock-clip,
 .dock.is-dock-clip.is-compact {
   overflow: hidden;
+  transition:
+    transform var(--dock-dur) var(--dock-ease),
+    width var(--dock-dur) var(--dock-ease),
+    max-width var(--dock-dur) var(--dock-ease),
+    padding var(--dock-dur) var(--dock-ease);
 }
 
 /* Temporarily disable motion while measuring natural expanded width. */
