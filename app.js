@@ -27,7 +27,7 @@
   let clearArmTimer = 0;
   const CLEAR_ARM_MS = 3500;
   const dock = document.querySelector(".dock");
-  const dockGrab = document.getElementById("dock-grab");
+  const dockExpandHit = document.getElementById("dock-expand-hit");
   const selectBtn = document.getElementById("tool-select");
   const metalBtn = document.getElementById("tool-metal");
   const glassBtn = document.getElementById("tool-glass");
@@ -40,6 +40,7 @@
   let dockCompact = false;
   let dockWidthClearTimer = 0;
   let dockSwipe = null;
+  const DOCK_SWIPE_PX = 36;
 
   const SIZE_MIN = 4;
   const SIZE_MAX = 100;
@@ -321,13 +322,8 @@
     }
 
     dock.setAttribute("aria-expanded", String(!next));
-    dockGrab.setAttribute(
-      "aria-label",
-      next ? "Expand tools" : "Collapse tools"
-    );
-    dockGrab.title = next ? "Expand" : "Collapse";
-    dockGrab.toggleAttribute("inert", next);
     dock.querySelector(".dock-tray").toggleAttribute("inert", next);
+    dockExpandHit.hidden = !next;
 
     if (reduce) {
       dockCompact = next;
@@ -2535,9 +2531,10 @@
   });
   sizePanel.addEventListener("pointerdown", (e) => e.stopPropagation());
 
-  dockGrab.addEventListener("click", (e) => {
+  dockExpandHit.addEventListener("click", (e) => {
+    e.preventDefault();
     e.stopPropagation();
-    if (!dockCompact) setDockCompact(true);
+    if (dockCompact) setDockCompact(false);
   });
 
   dock.addEventListener("click", (e) => {
@@ -2546,6 +2543,17 @@
     e.stopPropagation();
     setDockCompact(false);
   });
+
+  function swallowNextDockClick() {
+    const sink = (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      dock.removeEventListener("click", sink, true);
+      dockExpandHit.removeEventListener("click", sink, true);
+    };
+    dock.addEventListener("click", sink, true);
+    dockExpandHit.addEventListener("click", sink, true);
+  }
 
   dock.addEventListener("pointerdown", (e) => {
     if (e.button != null && e.button !== 0) return;
@@ -2563,30 +2571,49 @@
       y: e.clientY,
       swiped: false,
     };
+    try {
+      dock.setPointerCapture(e.pointerId);
+    } catch {
+      /* capture unsupported */
+    }
   });
 
   dock.addEventListener("pointermove", (e) => {
     if (!dockSwipe || dockSwipe.id !== e.pointerId) return;
     const dx = e.clientX - dockSwipe.x;
     const dy = e.clientY - dockSwipe.y;
-    if (!dockCompact && !dockSwipe.swiped && dx <= -40 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+    if (dockSwipe.swiped || Math.abs(dx) <= Math.abs(dy) * 1.25) return;
+    if (!dockCompact && dx <= -DOCK_SWIPE_PX) {
       dockSwipe.swiped = true;
       setDockCompact(true);
+    } else if (dockCompact && dx >= DOCK_SWIPE_PX) {
+      dockSwipe.swiped = true;
+      setDockCompact(false);
     }
   });
 
   function endDockSwipe(e) {
     if (!dockSwipe || dockSwipe.id !== e.pointerId) return;
     const swiped = dockSwipe.swiped;
+    const dx = e.clientX - dockSwipe.x;
+    const dy = e.clientY - dockSwipe.y;
+    const tapped = !swiped && Math.hypot(dx, dy) < 12;
     dockSwipe = null;
+    try {
+      if (dock.hasPointerCapture?.(e.pointerId)) {
+        dock.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      /* already released */
+    }
     if (swiped) {
-      // Swallow the click that follows a successful collapse swipe.
-      const sink = (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        dock.removeEventListener("click", sink, true);
-      };
-      dock.addEventListener("click", sink, true);
+      swallowNextDockClick();
+      return;
+    }
+    // Compact tap: expand even if the following click is flaky on the rising icon.
+    if (tapped && dockCompact) {
+      setDockCompact(false);
+      swallowNextDockClick();
     }
   }
 
