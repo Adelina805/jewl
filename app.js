@@ -1321,6 +1321,57 @@
       coverImage(benchImg, f, f, innerW, innerH);
       ctx.restore();
     }
+
+    drawMatRulerTicks(f, innerW, innerH);
+  }
+
+  /** Subtle cutting-mat style ticks along the marble plate edge (no numbers). */
+  function drawMatRulerTicks(f, innerW, innerH) {
+    if (innerW <= 0 || innerH <= 0) return;
+
+    const left = f;
+    const top = f;
+    const right = f + innerW;
+    const bottom = f + innerH;
+    const step = 8;
+    const lenMinor = 4.5;
+    const lenMedium = 7.5;
+    const lenMajor = 11.5;
+
+    function tickLen(i) {
+      if (i % 8 === 0) return lenMajor;
+      if (i % 4 === 0) return lenMedium;
+      return lenMinor;
+    }
+
+    ctx.save();
+    ctx.strokeStyle = "rgba(28, 36, 44, 0.12)";
+    ctx.lineWidth = 1;
+    ctx.lineCap = "butt";
+    ctx.beginPath();
+
+    const nX = Math.floor(innerW / step);
+    for (let i = 0; i <= nX; i++) {
+      const x = left + i * step;
+      const len = tickLen(i);
+      ctx.moveTo(x, top);
+      ctx.lineTo(x, top + len);
+      ctx.moveTo(x, bottom);
+      ctx.lineTo(x, bottom - len);
+    }
+
+    const nY = Math.floor(innerH / step);
+    for (let i = 0; i <= nY; i++) {
+      const y = top + i * step;
+      const len = tickLen(i);
+      ctx.moveTo(left, y);
+      ctx.lineTo(left + len, y);
+      ctx.moveTo(right, y);
+      ctx.lineTo(right - len, y);
+    }
+
+    ctx.stroke();
+    ctx.restore();
   }
 
   function strokePolyline(points, c = ctx) {
