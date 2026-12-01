@@ -2635,17 +2635,14 @@
     ) {
       return;
     }
+    // Don't capture yet — early capture retargets click to .dock and kills tool taps.
     dockSwipe = {
       id: e.pointerId,
       x: e.clientX,
       y: e.clientY,
       swiped: false,
+      captured: false,
     };
-    try {
-      dock.setPointerCapture(e.pointerId);
-    } catch {
-      /* capture unsupported */
-    }
   });
 
   dock.addEventListener("pointermove", (e) => {
@@ -2653,6 +2650,15 @@
     const dx = e.clientX - dockSwipe.x;
     const dy = e.clientY - dockSwipe.y;
     if (dockSwipe.swiped || Math.abs(dx) <= Math.abs(dy) * 1.25) return;
+    // Capture once a horizontal swipe is underway so it survives leaving the pill.
+    if (!dockSwipe.captured && Math.abs(dx) >= DOCK_SWIPE_PX * 0.35) {
+      dockSwipe.captured = true;
+      try {
+        dock.setPointerCapture(e.pointerId);
+      } catch {
+        /* capture unsupported */
+      }
+    }
     if (!dockCompact && dx <= -DOCK_SWIPE_PX) {
       dockSwipe.swiped = true;
       setDockCompact(true);
