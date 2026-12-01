@@ -40,6 +40,7 @@
   let dockCompact = false;
   let dockExpandedWidth = 0;
   let dockWidthClearTimer = 0;
+  let dockWidthClearHandler = null;
   let dockSwipe = null;
   const DOCK_SWIPE_PX = 36;
 
@@ -303,14 +304,69 @@
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
-  function clearDockWidthInline() {
+  function dockAnimMs() {
+    const raw =
+      getComputedStyle(dock).getPropertyValue("--dock-dur").trim() || "280ms";
+    if (raw.endsWith("ms")) return parseFloat(raw) || 280;
+    if (raw.endsWith("s")) return (parseFloat(raw) || 0.28) * 1000;
+    return 280;
+  }
+
+  /** Compact circle side matches dock height (3.45rem / 3.25rem in the narrow mq). */
+  function dockCompactWidthPx() {
+    return parseFloat(getComputedStyle(dock).height) || dock.getBoundingClientRect().height;
+  }
+
+  function setDockX(px) {
+    dock.style.setProperty("--dock-x", `${px}px`);
+  }
+
+  /** Translate so a dock of widthPx is centered in the footer, given left: 0.15rem. */
+  function dockCenterX(widthPx) {
+    const parent = dock.offsetParent || dock.parentElement;
+    if (!parent) return 0;
+    // clientWidth = padding box, the containing block for position:absolute.
+    return Math.max(0, (parent.clientWidth - widthPx) / 2 - dock.offsetLeft);
+  }
+
+  function syncDockPosition() {
+    if (dockCompact) {
+      setDockX(0);
+      return;
+    }
+    setDockX(dockCenterX(dock.getBoundingClientRect().width));
+  }
+
+  function cancelDockWidthClear() {
     if (dockWidthClearTimer) {
       clearTimeout(dockWidthClearTimer);
       dockWidthClearTimer = 0;
     }
+    if (dockWidthClearHandler) {
+      dock.removeEventListener("transitionend", dockWidthClearHandler);
+      dockWidthClearHandler = null;
+    }
+  }
+
+  function clearDockWidthInline() {
+    cancelDockWidthClear();
     dock.style.width = "";
     // Drop clip after the width tween so active tool icons can rise above the pill.
     dock.classList.remove("is-dock-clip");
+    syncDockPosition();
+  }
+
+  function armDockWidthClear() {
+    cancelDockWidthClear();
+    dockWidthClearHandler = (e) => {
+      if (e.target !== dock || e.propertyName !== "width") return;
+      clearDockWidthInline();
+    };
+    dock.addEventListener("transitionend", dockWidthClearHandler);
+    dockWidthClearTimer = window.setTimeout(
+      clearDockWidthInline,
+      dockAnimMs() + 40
+    );
   }
 
   /** One-shot measure when the cached expanded width is missing (e.g. after resize). */
@@ -320,7 +376,8 @@
     dock.style.width = "auto";
     const endW = dock.getBoundingClientRect().width;
     dock.classList.add("is-compact");
-    dock.style.width = `${dock.offsetHeight}px`;
+    dock.style.width = `${dockCompactWidthPx()}px`;
+    setDockX(0);
     dock.classList.remove("is-dock-measure");
     return endW;
   }
@@ -330,10 +387,7 @@
     if (next) closeLibraries();
 
     const reduce = dockReduceMotion();
-    if (dockWidthClearTimer) {
-      clearTimeout(dockWidthClearTimer);
-      dockWidthClearTimer = 0;
-    }
+    cancelDockWidthClear();
 
     dock.setAttribute("aria-expanded", String(!next));
     dock.querySelector(".dock-tray").toggleAttribute("inert", next);
@@ -344,29 +398,33 @@
       dock.classList.toggle("is-compact", next);
       dock.style.width = "";
       dock.classList.remove("is-dock-clip");
+      syncDockPosition();
       return;
     }
 
-    // Same path both ways: lock width → toggle compact → animate to end width.
+    // Same path both ways: lock width + X → toggle compact → animate to end width + X.
     dock.classList.add("is-dock-clip");
     const startW = dock.getBoundingClientRect().width;
     dock.style.width = `${startW}px`;
+    setDockX(dockCompact ? 0 : dockCenterX(startW));
     dockCompact = next;
 
     if (next) {
       dockExpandedWidth = startW;
       dock.classList.add("is-compact");
       void dock.offsetWidth;
-      dock.style.width = `${dock.offsetHeight}px`;
+      dock.style.width = `${dockCompactWidthPx()}px`;
+      setDockX(0);
     } else {
       const endW =
         dockExpandedWidth > 0 ? dockExpandedWidth : measureExpandedDockWidth();
       dock.classList.remove("is-compact");
       void dock.offsetWidth;
       dock.style.width = `${endW}px`;
+      setDockX(dockCenterX(endW));
     }
 
-    dockWidthClearTimer = window.setTimeout(clearDockWidthInline, 320);
+    armDockWidthClear();
   }
 
   function sizeActiveKey() {
@@ -596,6 +654,9 @@
     metal.layer.height = glassLayer.canvas.height;
     // markAllDirty clears the per-color glass cache after the layer bitmaps resize
     markAllDirty();
+
+    dockExpandedWidth = 0;
+    syncDockPosition();
 
     render();
   }

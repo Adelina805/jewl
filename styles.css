@@ -316,10 +316,12 @@ input[type="range"]:focus-visible {
 .dock {
   --dock-ease: cubic-bezier(0.32, 0.72, 0, 1);
   --dock-dur: 280ms;
+  /* Horizontal motion is transform-only (--dock-x); left stays fixed to avoid wobble. */
+  --dock-x: 0px;
   position: absolute;
-  left: 50%;
+  left: 0.15rem;
   bottom: 0.15rem;
-  transform: translateX(-50%);
+  transform: translateX(var(--dock-x));
   display: inline-flex;
   align-items: flex-end;
   padding: 0 0.7rem;
@@ -335,14 +337,15 @@ input[type="range"]:focus-visible {
   box-sizing: border-box;
   overflow: visible;
   transition:
-    left var(--dock-dur) var(--dock-ease),
     transform var(--dock-dur) var(--dock-ease),
     width var(--dock-dur) var(--dock-ease),
     max-width var(--dock-dur) var(--dock-ease),
     padding var(--dock-dur) var(--dock-ease);
 }
 
-.dock.is-dock-clip {
+/* Higher specificity so clip wins over .is-compact { overflow: visible } while tweening. */
+.dock.is-dock-clip,
+.dock.is-dock-clip.is-compact {
   overflow: hidden;
 }
 
@@ -356,8 +359,6 @@ input[type="range"]:focus-visible {
 }
 
 .dock.is-compact {
-  left: 0.15rem;
-  transform: translateX(0);
   width: 3.45rem;
   min-width: 3.45rem;
   max-width: 3.45rem;
@@ -528,7 +529,7 @@ input[type="range"]:focus-visible {
   -webkit-user-select: none;
   /* Inactive: sunk into the tray (top, not transform — keeps SVG vectors crisp on iOS) */
   top: 17px;
-  transition: top 180ms ease;
+  transition: top var(--dock-dur) var(--dock-ease);
 }
 
 .tool-btn svg.tool-icon {
