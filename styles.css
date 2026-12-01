@@ -412,6 +412,11 @@ input[type="range"]:focus-visible {
   top: 6px;
 }
 
+/* Same upward escape as default; round bottom to the compact circle. */
+.dock.is-compact .tool-btn {
+  clip-path: inset(-2.25rem 0 0 0 round 0 0 1.725rem 1.725rem);
+}
+
 .dock::before {
   content: "";
   position: absolute;
@@ -1032,6 +1037,10 @@ input[type="range"]:focus-visible {
 
   .dock.is-compact .tool-btn.active .tool-icon {
     top: 5px;
+  }
+
+  .dock.is-compact .tool-btn {
+    clip-path: inset(-2.25rem 0 0 0 round 0 0 1.625rem 1.625rem);
   }
 
   .dock-tray {
