@@ -277,7 +277,8 @@
     deleteBtn.hidden = !canDelete;
     duplicateBtn.disabled = !canDelete;
     duplicateBtn.hidden = !canDelete;
-    clearBtn.hidden = !hasContent;
+    clearBtn.hidden = !historyChromeShown;
+    clearBtn.disabled = !hasContent;
     if (!hasContent) disarmClearConfirm();
   }
 
