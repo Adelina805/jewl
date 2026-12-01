@@ -191,9 +191,6 @@
   let undoStack = [];
   /** @type {{strokes: Stroke[], selectedId: number|null}[]} */
   let redoStack = [];
-  /** Once true, Undo/Redo stay visible for the rest of the session. */
-  let historyChromeShown = false;
-
   /** @type {"draw"|"select"|"erase"} */
   let tool = "draw";
   /** @type {"metal"|"glass"} */
@@ -268,9 +265,6 @@
 
   function syncChrome() {
     const hasContent = strokes.length > 0 || !!activeStroke;
-    if (!historyChromeShown && hasContent) historyChromeShown = true;
-    undoBtn.hidden = !historyChromeShown;
-    redoBtn.hidden = !historyChromeShown;
     undoBtn.disabled = undoStack.length === 0 && !activeStroke;
     redoBtn.disabled = redoStack.length === 0;
     const canDelete = selectedId != null && tool === "select";
@@ -278,7 +272,6 @@
     deleteBtn.hidden = !canDelete;
     duplicateBtn.disabled = !canDelete;
     duplicateBtn.hidden = !canDelete;
-    clearBtn.hidden = !historyChromeShown;
     clearBtn.disabled = !hasContent;
     if (!hasContent) disarmClearConfirm();
   }
