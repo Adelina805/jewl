@@ -38,6 +38,7 @@
   const glassLibrary = document.getElementById("glass-library");
   const eraseCursorEl = document.getElementById("erase-cursor");
   let dockCompact = false;
+  let dockExpandedWidth = 0;
   let dockWidthClearTimer = 0;
   let dockSwipe = null;
   const DOCK_SWIPE_PX = 36;
@@ -311,6 +312,18 @@
     dock.classList.remove("is-dock-clip");
   }
 
+  /** One-shot measure when the cached expanded width is missing (e.g. after resize). */
+  function measureExpandedDockWidth() {
+    dock.classList.add("is-dock-measure");
+    dock.classList.remove("is-compact");
+    dock.style.width = "auto";
+    const endW = dock.getBoundingClientRect().width;
+    dock.classList.add("is-compact");
+    dock.style.width = `${dock.offsetHeight}px`;
+    dock.classList.remove("is-dock-measure");
+    return endW;
+  }
+
   function setDockCompact(next) {
     if (next === dockCompact) return;
     if (next) closeLibraries();
@@ -333,27 +346,22 @@
       return;
     }
 
+    // Same path both ways: lock width → toggle compact → animate to end width.
     dock.classList.add("is-dock-clip");
     const startW = dock.getBoundingClientRect().width;
     dock.style.width = `${startW}px`;
-
     dockCompact = next;
 
     if (next) {
+      dockExpandedWidth = startW;
       dock.classList.add("is-compact");
       void dock.offsetWidth;
       dock.style.width = `${dock.offsetHeight}px`;
     } else {
-      // Measure full width off-screen from the transition timeline, stay compact, then animate.
-      dock.classList.add("is-dock-measure");
+      const endW =
+        dockExpandedWidth > 0 ? dockExpandedWidth : measureExpandedDockWidth();
       dock.classList.remove("is-compact");
-      dock.style.width = "auto";
-      const endW = dock.getBoundingClientRect().width;
-      dock.classList.add("is-compact");
-      dock.style.width = `${startW}px`;
-      dock.classList.remove("is-dock-measure");
       void dock.offsetWidth;
-      dock.classList.remove("is-compact");
       dock.style.width = `${endW}px`;
     }
 
