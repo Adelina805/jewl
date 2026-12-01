@@ -42,7 +42,10 @@
   let dockWidthClearTimer = 0;
   let dockWidthClearHandler = null;
   let dockSwipe = null;
+  /** Ignore ghost clicks after swipe/tap expand until this time (ms, performance.now). */
+  let dockClickSuppressUntil = 0;
   const DOCK_SWIPE_PX = 36;
+  const DOCK_CLICK_SUPPRESS_MS = 350;
 
   const SIZE_MIN = 4;
   const SIZE_MAX = 100;
@@ -2658,18 +2661,25 @@
     setDockCompact(false);
   });
 
-  function swallowNextDockClick() {
-    const sink = (ev) => {
-      ev.preventDefault();
-      ev.stopPropagation();
-      dock.removeEventListener("click", sink, true);
-      dockExpandHit.removeEventListener("click", sink, true);
-    };
-    dock.addEventListener("click", sink, true);
-    dockExpandHit.addEventListener("click", sink, true);
+  function suppressNextDockClick() {
+    dockClickSuppressUntil = performance.now() + DOCK_CLICK_SUPPRESS_MS;
   }
 
+  // Swallow ghost clicks from swipe/tap expand; time-boxed so a missed click can't poison the next tool tap.
+  dock.addEventListener(
+    "click",
+    (ev) => {
+      if (performance.now() >= dockClickSuppressUntil) return;
+      dockClickSuppressUntil = 0;
+      ev.preventDefault();
+      ev.stopPropagation();
+    },
+    true
+  );
+
   dock.addEventListener("pointerdown", (e) => {
+    // New gesture: any pending ghost-click suppress is stale.
+    dockClickSuppressUntil = 0;
     if (e.button != null && e.button !== 0) return;
     if (
       e.target instanceof Element &&
@@ -2727,13 +2737,13 @@
       /* already released */
     }
     if (swiped) {
-      swallowNextDockClick();
+      suppressNextDockClick();
       return;
     }
     // Compact tap: expand even if the following click is flaky on the rising icon.
     if (tapped && dockCompact) {
       setDockCompact(false);
-      swallowNextDockClick();
+      suppressNextDockClick();
     }
   }
 
