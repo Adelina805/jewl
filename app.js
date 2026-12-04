@@ -1932,6 +1932,7 @@
     silverGL = null;
     metal.builtVersion = -1;
     metal.glEmpty = true;
+    metal.layerCache.clear();
   }
 
   const metal = {
@@ -1947,9 +1948,58 @@
     y: 0,
     w: 0,
     h: 0,
+    /**
+     * Per-layer blit caches so live glass can defer remolding: when metal.version is
+     * unchanged, drawMetalGL reuses these instead of re-running silverGL + mold.
+     * @type {Map<number, {canvas:HTMLCanvasElement, empty:boolean, version:number, quality:string}>}
+     */
+    layerCache: new Map(),
   };
   const metalCtx = metal.canvas.getContext("2d");
   const metalLayerCtx = metal.layer.getContext("2d");
+
+  /** @param {number | null} layerId */
+  function metalCacheKey(layerId) {
+    return layerId == null ? -1 : layerId;
+  }
+
+  /** @param {number | null} layerId */
+  function getMetalLayerCache(layerId) {
+    const key = metalCacheKey(layerId);
+    let entry = metal.layerCache.get(key);
+    if (!entry) {
+      entry = {
+        canvas: document.createElement("canvas"),
+        empty: true,
+        version: -1,
+        quality: "",
+      };
+      metal.layerCache.set(key, entry);
+    }
+    const w = metal.layer.width;
+    const h = metal.layer.height;
+    if (entry.canvas.width !== w || entry.canvas.height !== h) {
+      entry.canvas.width = w;
+      entry.canvas.height = h;
+      entry.empty = true;
+      entry.version = -1;
+    }
+    return entry;
+  }
+
+  /** Copy metal.layer into the per-layer cache after a successful rebuild. */
+  function storeMetalLayerCache(layerId, quality) {
+    const entry = getMetalLayerCache(layerId);
+    const c = entry.canvas.getContext("2d");
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, entry.canvas.width, entry.canvas.height);
+    if (!metal.glEmpty) {
+      c.drawImage(metal.layer, 0, 0);
+    }
+    entry.empty = metal.glEmpty;
+    entry.version = metal.version;
+    entry.quality = quality;
+  }
   const maskCanvas = document.createElement("canvas");
   const maskCtx = maskCanvas.getContext("2d", { willReadFrequently: true });
 
@@ -2089,6 +2139,19 @@
   }
 
   /**
+   * Whether this glass build should produce a distance field for silver molding.
+   * Live glass paint/move defers dist (and metal remold) until settle; live erase keeps
+   * dist so metal can remold without unwrapping mid-gesture.
+   * @param {"live"|"full"} quality
+   * @param {number | null} [layerId]
+   */
+  function glassNeedsDist(quality, layerId = null) {
+    if (!hasSilverStrokes(layerId)) return false;
+    if (quality !== "live") return true;
+    return !!(drag && drag.kind === "erase");
+  }
+
+  /**
    * @param {"live"|"full"} quality
    * @param {{ needDist?: boolean, layerId?: number }} [opts]
    */
@@ -2096,16 +2159,21 @@
     const needDist = !!(opts && opts.needDist);
     const layerId = opts && opts.layerId != null ? opts.layerId : null;
     const cachePrefix = layerId == null ? "" : `${layerId}|`;
+    // Live frames skip the group-cache hop for misses (GL → glassLayer directly).
+    // Full settle writes the cache so sibling colors stay cheap on later edits.
+    const writeGroupCache = quality === "full";
     const c = glassLayerCtx;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, glassLayer.canvas.width, glassLayer.canvas.height);
-    // distance layer starts as "far outside" (black); groups are max-ed in with "lighten"
-    const dc = glassDistCtx;
-    dc.setTransform(1, 0, 0, 1, 0, 0);
-    dc.globalCompositeOperation = "source-over";
-    dc.fillStyle = "#000";
-    dc.fillRect(0, 0, glassLayer.dist.width, glassLayer.dist.height);
     glassLayer.hasDist = false;
+    if (needDist) {
+      // distance layer starts as "far outside" (black); groups are max-ed in with "lighten"
+      const dc = glassDistCtx;
+      dc.setTransform(1, 0, 0, 1, 0, 0);
+      dc.globalCompositeOperation = "source-over";
+      dc.fillStyle = "#000";
+      dc.fillRect(0, 0, glassLayer.dist.width, glassLayer.dist.height);
+    }
     // Unique per build so glassProbe/isOnTop don't reuse another layer's distance field.
     glassLayer.builtVersion =
       glassLayer.version * 10000 + (layerId == null ? 0 : layerId + 1);
@@ -2140,6 +2208,7 @@
 
     const maxArea = quality === "live" ? SILVER.liveArea : 0;
     const upscale = quality === "live";
+    const dc = glassDistCtx;
 
     for (const [colorId, group] of groups) {
       const col = glassColorById(colorId);
@@ -2147,32 +2216,84 @@
       if (glassGL) {
         const sig = glassGroupSignature(group);
         let entry = glassGroupCache.get(cacheKey);
+        // Live may reuse a settled full-quality cache for unchanged sibling colors.
         const cacheHit =
           entry &&
           entry.sig === sig &&
-          entry.quality === quality &&
-          (!needDist || entry.hasDist);
+          (!needDist || entry.hasDist) &&
+          (entry.quality === quality || (quality === "live" && entry.quality === "full"));
 
-        if (!cacheHit) {
-          let rect = null;
-          try {
-            rect = glassGL.render(group, {
-              goo: GLASS.goo,
-              threshold: GLASS.threshold,
-              domeK: GLASS.domeK,
-              tintLight: col.lightRgb,
-              tintDeep: col.deepRgb,
-              maxArea,
-            });
-          } catch (err) {
-            disableGlassGL(err);
-            buildGlassLayer(quality, opts);
-            return;
+        if (cacheHit) {
+          // Composite cached group into the full-canvas glass layer (upscale when live)
+          c.imageSmoothingEnabled = upscale;
+          c.drawImage(
+            entry.color,
+            0,
+            0,
+            entry.color.width,
+            entry.color.height,
+            entry.x * dpr,
+            entry.y * dpr,
+            entry.w * dpr,
+            entry.h * dpr
+          );
+          if (needDist && entry.hasDist) {
+            dc.imageSmoothingEnabled = upscale;
+            dc.globalCompositeOperation = "lighten";
+            dc.drawImage(
+              entry.dist,
+              0,
+              0,
+              entry.dist.width,
+              entry.dist.height,
+              entry.x * dpr,
+              entry.y * dpr,
+              entry.w * dpr,
+              entry.h * dpr
+            );
+            dc.globalCompositeOperation = "source-over";
+            glassLayer.hasDist = true;
           }
-          if (!rect) {
-            glassGroupCache.delete(cacheKey);
-            continue;
-          }
+          continue;
+        }
+
+        let rect = null;
+        try {
+          rect = glassGL.render(group, {
+            goo: GLASS.goo,
+            threshold: GLASS.threshold,
+            domeK: GLASS.domeK,
+            tintLight: col.lightRgb,
+            tintDeep: col.deepRgb,
+            maxArea,
+          });
+        } catch (err) {
+          disableGlassGL(err);
+          buildGlassLayer(quality, opts);
+          return;
+        }
+        if (!rect) {
+          glassGroupCache.delete(cacheKey);
+          continue;
+        }
+
+        // Live: blit GL straight into the layer (skip intermediate cache canvas).
+        // Full: also stash into glassGroupCache for later hits.
+        c.imageSmoothingEnabled = upscale;
+        c.drawImage(
+          glassGL.canvas,
+          rect.sx,
+          rect.sy,
+          rect.sw,
+          rect.sh,
+          rect.x * dpr,
+          rect.y * dpr,
+          rect.w * dpr,
+          rect.h * dpr
+        );
+
+        // Full settle: stash colour into the group cache before renderDist overwrites the GL canvas.
+        if (writeGroupCache) {
           if (!entry) {
             entry = {
               sig: "",
@@ -2193,56 +2314,45 @@
           ec.clearRect(0, 0, rect.sw, rect.sh);
           ec.imageSmoothingEnabled = false;
           ec.drawImage(glassGL.canvas, rect.sx, rect.sy, rect.sw, rect.sh, 0, 0, rect.sw, rect.sh);
-
           entry.hasDist = false;
-          if (needDist) {
-            const dr = glassGL.renderDist();
-            if (dr) {
-              const ed = entry.dist.getContext("2d");
-              ed.setTransform(1, 0, 0, 1, 0, 0);
-              ed.clearRect(0, 0, rect.sw, rect.sh);
-              ed.imageSmoothingEnabled = false;
-              ed.drawImage(glassGL.canvas, dr.sx, dr.sy, dr.sw, dr.sh, 0, 0, dr.sw, dr.sh);
-              entry.hasDist = true;
-            }
-          }
           entry.sig = sig;
           entry.quality = quality;
           entry.x = rect.x;
           entry.y = rect.y;
           entry.w = rect.w;
           entry.h = rect.h;
+        } else {
+          // Live miss: drop stale cache entry so a later full settle rebuilds cleanly.
+          glassGroupCache.delete(cacheKey);
         }
 
-        // Composite cached group into the full-canvas glass layer (upscale when live)
-        c.imageSmoothingEnabled = upscale;
-        c.drawImage(
-          entry.color,
-          0,
-          0,
-          entry.color.width,
-          entry.color.height,
-          entry.x * dpr,
-          entry.y * dpr,
-          entry.w * dpr,
-          entry.h * dpr
-        );
-        if (needDist && entry.hasDist) {
-          dc.imageSmoothingEnabled = upscale;
-          dc.globalCompositeOperation = "lighten";
-          dc.drawImage(
-            entry.dist,
-            0,
-            0,
-            entry.dist.width,
-            entry.dist.height,
-            entry.x * dpr,
-            entry.y * dpr,
-            entry.w * dpr,
-            entry.h * dpr
-          );
-          dc.globalCompositeOperation = "source-over";
-          glassLayer.hasDist = true;
+        if (needDist) {
+          const dr = glassGL.renderDist();
+          if (dr) {
+            dc.imageSmoothingEnabled = upscale;
+            dc.globalCompositeOperation = "lighten";
+            dc.drawImage(
+              glassGL.canvas,
+              dr.sx,
+              dr.sy,
+              dr.sw,
+              dr.sh,
+              dr.x * dpr,
+              dr.y * dpr,
+              dr.w * dpr,
+              dr.h * dpr
+            );
+            dc.globalCompositeOperation = "source-over";
+            glassLayer.hasDist = true;
+            if (writeGroupCache && entry) {
+              const ed = entry.dist.getContext("2d");
+              ed.setTransform(1, 0, 0, 1, 0, 0);
+              ed.clearRect(0, 0, dr.sw, dr.sh);
+              ed.imageSmoothingEnabled = false;
+              ed.drawImage(glassGL.canvas, dr.sx, dr.sy, dr.sw, dr.sh, 0, 0, dr.sw, dr.sh);
+              entry.hasDist = true;
+            }
+          }
         }
       } else {
         // Simple fallback: flat translucent round-cap strokes
@@ -2271,8 +2381,7 @@
   /** @param {"live"|"full"} [quality] @param {number} [layerId] */
   function drawGlass(quality = "full", layerId) {
     stage.dataset.glassRenderer = glassGL ? "webgl" : "simple";
-    // Dist lets silver wrap glass on this layer; keep it whenever silver exists here.
-    const needDist = hasSilverStrokes(layerId);
+    const needDist = glassNeedsDist(quality, layerId);
     // Always rebuild per layer so sequential layer passes don't skip via global stale flags.
     buildGlassLayer(quality, { needDist, layerId });
     if (glassLayer.empty) return;
@@ -2394,9 +2503,17 @@
     return Math.pow(Math.min(1, Math.max(0, v)), 1.12);
   }
 
-  function emptyMetal() {
+  function emptyMetal(layerId = null) {
     metal.empty = true;
+    metal.glEmpty = true;
     metal.builtVersion = metal.version;
+    const entry = getMetalLayerCache(layerId);
+    const c = entry.canvas.getContext("2d");
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, entry.canvas.width, entry.canvas.height);
+    entry.empty = true;
+    entry.version = metal.version;
+    entry.quality = metal.builtQuality || "full";
   }
 
   function widthBucket(w) {
@@ -2616,7 +2733,7 @@
     const list = strokesOfKind("silver", layerId);
     if (list.length === 0) {
       metal.builtQuality = quality;
-      emptyMetal();
+      emptyMetal(layerId);
       return;
     }
 
@@ -2658,7 +2775,28 @@
       disableGL(new Error("WebGL context lost"));
       return false;
     }
-    // Always rebuild per layer so sequential layer passes stay isolated.
+
+    const cached = getMetalLayerCache(layerId);
+    // Honor deferMetal: reuse the last good per-layer bitmap while metal.version is unchanged
+    // (live glass paint/move/erase). Full-quality cache is fine to blit during live frames.
+    if (
+      cached.version === metal.version &&
+      cached.version >= 0 &&
+      (cached.quality === quality || quality === "live")
+    ) {
+      if (!cached.empty) {
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(cached.canvas, 0, 0);
+        ctx.restore();
+      }
+      metal.glEmpty = cached.empty;
+      metal.builtVersion = metal.version;
+      metal.builtQuality = cached.quality;
+      return true;
+    }
+
+    // Rebuild this layer into metal.layer, then stash a blit copy for deferred frames.
     try {
       const list = strokesOfKind("silver", layerId);
       // Live frames cap resolution (same budget as glass). Full settles at native DPR.
@@ -2721,6 +2859,7 @@
     }
     metal.builtVersion = metal.version;
     metal.builtQuality = quality;
+    storeMetalLayerCache(layerId, quality);
     if (metal.glEmpty) return true;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);

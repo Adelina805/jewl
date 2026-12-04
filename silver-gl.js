@@ -517,6 +517,7 @@ void outsideShade(inout vec3 rgb, inout float alpha, float aS, float se, float c
 uniform float uHs;        // height scale (texels): the tube radius
 uniform vec3 uTintLight;
 uniform vec3 uTintDeep;
+uniform float uLive;      // 1 = live preview: constant edge threshold, no grain
 float hash12(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
   p3 += dot(p3, p3.yzx + 33.33);
@@ -530,6 +531,7 @@ float vnoise(vec2 p) {
              mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x), u.y);
 }
 float thrAt(vec2 f) {
+  if (uLive > 0.5) return uThr;
   vec2 w = f / uFs / 34.0;
   float n = vnoise(w) * 0.8 + vnoise(w * 1.9 + 7.1) * 0.2;
   return uThr + (n - 0.5) * 0.08;
@@ -552,7 +554,7 @@ float thrAt(vec2 f) {
     vec3 Hh = normalize(L + vec3(0.0, 0.0, 1.0));
     float nh = max(dot(n, Hh), 0.0);
     float spec = pow(nh, 14.0) * 0.16 + pow(nh, 70.0) * 0.05;
-    float grain = (hash12(gl_FragCoord.xy) - 0.5) * 0.06;
+    float grain = uLive > 0.5 ? 0.0 : (hash12(gl_FragCoord.xy) - 0.5) * 0.06;
     body += spec + grain;
     float ga = mix(0.52, 0.84, smoothstep(0.0, 0.8, depth)) + frost * 0.08;
     ga = clamp(max(ga, spec * 1.5), 0.0, 0.94);
@@ -1296,12 +1298,14 @@ void main() {
       gl.uniform2f(progs.final.u("uField"), gw, gh);
       gl.uniform2f(progs.final.u("uShRect"), shadow.w, shadow.h);
       gl.uniform1f(progs.final.u("uThr"), thr);
+      const livePreview = maxArea > 0 ? 1 : 0;
       if (material === "glass") {
         const tl = opts.tintLight || [0.6, 0.85, 0.82];
         const td = opts.tintDeep || [0.2, 0.5, 0.52];
         gl.uniform1f(progs.final.u("uHs"), Rg);
         gl.uniform3f(progs.final.u("uTintLight"), tl[0], tl[1], tl[2]);
         gl.uniform3f(progs.final.u("uTintDeep"), td[0], td[1], td[2]);
+        gl.uniform1f(progs.final.u("uLive"), livePreview);
       }
       gl.uniform1f(progs.final.u("uFs"), fieldScale);
       gl.uniform1f(progs.final.u("uShScale"), Math.min(2, Math.max(0.6, (meanW * 0.5) / 7)));
@@ -1337,7 +1341,7 @@ void main() {
         sw: vw,
         sh: vh,
       };
-      lastPass = { vw, vh, gw, gh, thr, fieldScale, rect, seeds };
+      lastPass = { vw, vh, gw, gh, thr, fieldScale, rect, seeds, live: livePreview };
       return rect;
     }
 
@@ -1361,6 +1365,7 @@ void main() {
       gl.uniform2f(progs.dist.u("uField"), p.gw, p.gh);
       gl.uniform1f(progs.dist.u("uThr"), p.thr);
       gl.uniform1f(progs.dist.u("uFs"), p.fieldScale);
+      gl.uniform1f(progs.dist.u("uLive"), p.live || 0);
       fullscreen();
       return p.rect;
     }
