@@ -53,7 +53,7 @@
   const DOCK_SWIPE_PX = 36;
   const DOCK_CLICK_SUPPRESS_MS = 350;
 
-  const SIZE_MIN = 4;
+  const SIZE_MIN = 1;
   const SIZE_MAX = 100;
   /** Dot diameters (CSS) for the four presets, small → large. */
   const SIZE_PRESET_DOTS = ["0.28rem", "0.42rem", "0.58rem", "0.78rem"];
