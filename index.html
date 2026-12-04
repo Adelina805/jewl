@@ -323,9 +323,85 @@
                 </div>
               </div>
             </div>
+
+            <div class="layers-split" id="layers-split">
+              <button
+                type="button"
+                class="layers-btn"
+                id="layers-btn"
+                title="Layers"
+                aria-label="Layers"
+                aria-haspopup="true"
+                aria-expanded="false"
+                aria-controls="layers-panel"
+              >
+                <svg class="layers-btn-icon" width="128" height="128" viewBox="0 0 128 128" fill="none" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="jewl-layers-back-rim" x1="44" y1="18" x2="110" y2="88" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#f6fafc"/><stop offset=".24" stop-color="#aebdc8"/><stop offset=".53" stop-color="#e6edf2"/><stop offset=".79" stop-color="#798b99"/><stop offset="1" stop-color="#526574"/>
+                    </linearGradient>
+                    <linearGradient id="jewl-layers-back-face" x1="44" y1="21" x2="110" y2="83" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#dce6ec"/><stop offset=".32" stop-color="#b8c6d1"/><stop offset=".68" stop-color="#abbac5"/><stop offset="1" stop-color="#93a4b0"/>
+                    </linearGradient>
+                    <linearGradient id="jewl-layers-front-rim" x1="22" y1="41" x2="86" y2="111" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#fbfdff"/><stop offset=".16" stop-color="#dce5ed"/><stop offset=".36" stop-color="#8799a7"/><stop offset=".53" stop-color="#ecf3f7"/><stop offset=".72" stop-color="#a2b1bf"/><stop offset=".9" stop-color="#586e7f"/><stop offset="1" stop-color="#91a3b1"/>
+                    </linearGradient>
+                    <linearGradient id="jewl-layers-front-face" x1="26" y1="49" x2="80" y2="104" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#f9fcfe"/><stop offset=".24" stop-color="#eaf1f6"/><stop offset=".48" stop-color="#d8e2eb"/><stop offset=".69" stop-color="#c5d2de"/><stop offset="1" stop-color="#b4c3d0"/>
+                    </linearGradient>
+                    <linearGradient id="jewl-layers-reflection" x1="28" y1="50" x2="78" y2="102" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+                    </linearGradient>
+                    <linearGradient id="jewl-layers-left-glint" x1="23" y1="49" x2="23" y2="104" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#fff"/><stop offset=".6" stop-color="#f9fdff" stop-opacity=".8"/><stop offset="1" stop-color="#dce9f2" stop-opacity=".1"/>
+                    </linearGradient>
+                    <filter id="jewl-layers-shadow" x="-30%" y="-24%" width="170%" height="165%" color-interpolation-filters="sRGB">
+                      <feGaussianBlur in="SourceAlpha" stdDeviation="1.65" result="blur"/>
+                      <feOffset in="blur" dx="1.1" dy="2.5" result="offset"/>
+                      <feFlood flood-color="#32271d" flood-opacity=".25" result="color"/>
+                      <feComposite in="color" in2="offset" operator="in" result="shadow"/>
+                      <feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+                  </defs>
+                  <g filter="url(#jewl-layers-shadow)">
+                    <rect x="43" y="18" width="65" height="69" rx="10" fill="url(#jewl-layers-back-rim)" stroke="#637684" stroke-width="1.05"/>
+                    <rect x="46.6" y="21.6" width="57.8" height="61.8" rx="6.5" fill="url(#jewl-layers-back-face)" stroke="#879aa8" stroke-width=".65"/>
+                    <path d="M44.6 36V28.2C44.6 22.8 47.9 19.6 53.3 19.6H97.6C102.8 19.6 106.4 22.9 106.4 28.2" stroke="#fff" stroke-opacity=".82" stroke-width="1.05" stroke-linecap="round"/>
+                    <path d="M105.9 32.1V76.5C105.9 81.9 102.8 85.1 97.4 85.1H55" stroke="#465e70" stroke-opacity=".46" stroke-width=".85" stroke-linecap="round"/>
+                    <path d="M50.1 23.9H99" stroke="#fff" stroke-opacity=".34" stroke-width=".7" stroke-linecap="round"/>
+                  </g>
+                  <g filter="url(#jewl-layers-shadow)">
+                    <rect x="21" y="41" width="66" height="70" rx="10" fill="url(#jewl-layers-front-rim)" stroke="#657986" stroke-width="1.05"/>
+                    <rect x="24.8" y="44.8" width="58.4" height="62.4" rx="6.6" fill="url(#jewl-layers-front-face)" stroke="#9caebb" stroke-width=".65"/>
+                    <rect x="25.3" y="45.3" width="57.4" height="61.4" rx="6.1" fill="url(#jewl-layers-reflection)"/>
+                    <path d="M22.6 59V51.2C22.6 45.8 25.9 42.6 31.3 42.6H76.6C81.9 42.6 85.4 45.8 85.4 51.2" stroke="#fff" stroke-opacity=".95" stroke-width="1.05" stroke-linecap="round"/>
+                    <path d="M22.6 58V100.6" stroke="url(#jewl-layers-left-glint)" stroke-width="1.05" stroke-linecap="round"/>
+                    <path d="M84.9 55V100.6C84.9 106 81.8 109.2 76.4 109.2H31" stroke="#506a7e" stroke-opacity=".58" stroke-width=".85" stroke-linecap="round"/>
+                    <path d="M26.1 100.7C26.1 104.4 28.4 105.9 32.1 105.9H75.7" stroke="#edf6fc" stroke-opacity=".7" stroke-width=".7" stroke-linecap="round"/>
+                  </g>
+                </svg>
+              </button>
+              <div class="layers-panel" id="layers-panel" role="dialog" aria-label="Layers" hidden>
+                <div class="layers-panel-header">
+                  <span class="layers-panel-title">Layers</span>
+                  <span class="layers-panel-count" id="layers-count" aria-live="polite">1/10</span>
+                  <button type="button" class="layers-add-btn" id="layers-add" title="Add layer" aria-label="Add layer">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true">
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                  </button>
+                </div>
+                <div class="layers-list" id="layers-list" role="list"></div>
+                <div class="layers-background-row" id="layers-background-row">
+                  <button type="button" class="layers-bg-swatch" id="layers-bg-swatch" title="Background color" aria-label="Background color"></button>
+                  <span class="layers-row-name">Background</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </footer>
+      <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
     </div>
     <script src="silver-gl.js"></script>
     <script src="app.js"></script>

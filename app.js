@@ -17,6 +17,14 @@
   const sizeBtnLabel = document.getElementById("size-btn-label");
   const sizePanel = document.getElementById("size-panel");
   const sizePresetsEl = document.getElementById("size-presets");
+  const layersSplit = document.getElementById("layers-split");
+  const layersBtn = document.getElementById("layers-btn");
+  const layersPanel = document.getElementById("layers-panel");
+  const layersList = document.getElementById("layers-list");
+  const layersCount = document.getElementById("layers-count");
+  const layersAddBtn = document.getElementById("layers-add");
+  const layersBgSwatch = document.getElementById("layers-bg-swatch");
+  const toastEl = document.getElementById("toast");
   const undoBtn = document.getElementById("undo");
   const redoBtn = document.getElementById("redo");
   const deleteBtn = document.getElementById("delete");
@@ -54,7 +62,12 @@
   const SIZE_PRESETS = [5, 10, 20, 40];
 
   /** @typedef {{x:number,y:number}} Pt */
-  /** @typedef {{id:number, kind: "silver"|"glass", color: string, points: Pt[], width: number}} Stroke */
+  /** @typedef {{id:number, kind: "silver"|"glass", color: string, points: Pt[], width: number, layerId: number}} Stroke */
+  /** @typedef {{id:number, name:string, visible:boolean}} DocLayer */
+
+  const MAX_EDITABLE_LAYERS = 10;
+  const DEFAULT_BACKGROUND_COLOR = "#f4f4f2";
+  const LAYER_THUMB_CSS = 34;
 
   // Metal palette. Tints shade the chrome (light = highlight, deep = recess).
   // Library grid (3 cols) order: gold, rose gold, custom / silver, dark gray, black.
@@ -187,18 +200,29 @@
   /** @type {number | null} */
   let selectedId = null;
   let nextStrokeId = 1;
+  let nextLayerId = 2;
   /** @type {Stroke | null} */
   let strokeClipboard = null;
 
-  /** @type {{strokes: Stroke[], selectedId: number|null}[]} */
+  /** Editable layers, bottom → top (last renders in front). */
+  /** @type {DocLayer[]} */
+  let layers = [{ id: 1, name: "Layer 1", visible: true }];
+  let activeLayerId = 1;
+  let backgroundColor = DEFAULT_BACKGROUND_COLOR;
+  let backgroundPickerHistoryPushed = false;
+  let toastTimer = 0;
+  /** @type {null | {layerId:number, startY:number, fromIndex:number}} */
+  let layerDrag = null;
+
+  /** @type {{strokes: Stroke[], selectedId: number|null, layers: DocLayer[], activeLayerId: number, backgroundColor: string}[]} */
   let undoStack = [];
-  /** @type {{strokes: Stroke[], selectedId: number|null}[]} */
+  /** @type {{strokes: Stroke[], selectedId: number|null, layers: DocLayer[], activeLayerId: number, backgroundColor: string}[]} */
   let redoStack = [];
   /** @type {"draw"|"select"|"erase"} */
   let tool = "draw";
   /** @type {"metal"|"glass"} */
   let material = "metal";
-  /** @type {null | "metal" | "glass" | "size"} */
+  /** @type {null | "metal" | "glass" | "size" | "layers"} */
   let openLibrary = null;
   /** Remembered brush sizes for metal draw, glass draw, and eraser. */
   let sizes = { metal: 10, glass: 10, eraser: 10 };
@@ -212,12 +236,17 @@
   /** @type {Pt | null} */
   let eraseCursor = null;
 
+  function cloneLayers(list) {
+    return list.map((l) => ({ id: l.id, name: l.name, visible: l.visible }));
+  }
+
   function cloneStrokes(list) {
     return list.map((s) => ({
       id: s.id,
       kind: s.kind,
       color: s.color,
       width: s.width,
+      layerId: s.layerId,
       points: s.points.map((p) => ({ x: p.x, y: p.y })),
     }));
   }
@@ -226,6 +255,9 @@
     return {
       strokes: cloneStrokes(strokes),
       selectedId,
+      layers: cloneLayers(layers),
+      activeLayerId,
+      backgroundColor,
     };
   }
 
@@ -239,10 +271,18 @@
   function applySnapshot(state) {
     strokes = cloneStrokes(state.strokes);
     selectedId = state.selectedId;
+    layers = cloneLayers(state.layers && state.layers.length ? state.layers : [{ id: 1, name: "Layer 1", visible: true }]);
+    activeLayerId = state.activeLayerId ?? layers[layers.length - 1].id;
+    backgroundColor = state.backgroundColor || DEFAULT_BACKGROUND_COLOR;
+    if (!layers.some((l) => l.id === activeLayerId)) {
+      activeLayerId = layers[layers.length - 1].id;
+    }
     if (selectedId != null && !strokes.some((s) => s.id === selectedId)) {
       selectedId = null;
     }
+    nextLayerId = Math.max(nextLayerId, ...layers.map((l) => l.id + 1));
     syncChrome();
+    syncLayersPanel();
     markAllDirty();
     render();
   }
@@ -267,7 +307,7 @@
   }
 
   function syncChrome() {
-    const hasContent = strokes.length > 0 || !!activeStroke;
+    const hasContent = strokes.length > 0 || !!activeStroke || layers.length > 1;
     undoBtn.disabled = undoStack.length === 0 && !activeStroke;
     redoBtn.disabled = redoStack.length === 0;
     const canDelete = selectedId != null && tool === "select";
@@ -281,7 +321,12 @@
 
   function closeColorPicker() {
     colorPickerTarget = null;
-    if (colorPickerEl) colorPickerEl.hidden = true;
+    backgroundPickerHistoryPushed = false;
+    if (colorPickerEl) {
+      colorPickerEl.hidden = true;
+      colorPickerEl.classList.remove("is-layers-bg");
+      colorPickerEl.style.bottom = "";
+    }
   }
 
   function closeLibraries() {
@@ -293,7 +338,38 @@
     glassBtn.setAttribute("aria-expanded", "false");
     sizePanel.hidden = true;
     sizeBtn.setAttribute("aria-expanded", "false");
+    layersPanel.hidden = true;
+    layersBtn.setAttribute("aria-expanded", "false");
     closeColorPicker();
+  }
+
+  function showToast(message) {
+    if (!toastEl) return;
+    toastEl.hidden = false;
+    toastEl.textContent = message;
+    requestAnimationFrame(() => toastEl.classList.add("is-visible"));
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      toastEl.classList.remove("is-visible");
+      window.setTimeout(() => {
+        if (!toastEl.classList.contains("is-visible")) toastEl.hidden = true;
+      }, 200);
+    }, 2200);
+  }
+
+  function activeLayer() {
+    return layers.find((l) => l.id === activeLayerId) || null;
+  }
+
+  function isActiveLayerDrawable() {
+    const layer = activeLayer();
+    return !!(layer && layer.visible);
+  }
+
+  function ensureActiveLayerDrawable() {
+    if (isActiveLayerDrawable()) return true;
+    showToast("Unhide this layer to draw.");
+    return false;
   }
 
   function dockReduceMotion() {
@@ -794,11 +870,13 @@
   }
 
   function hitStrokeAt(p) {
-    // Silver sits over glass, so test silver first; within a kind, topmost first
+    // Only the active layer; silver sits over glass; within a kind, topmost first
     for (const kind of ["silver", "glass"]) {
       for (let i = strokes.length - 1; i >= 0; i--) {
         const s = strokes[i];
-        if (s.kind === kind && strokeHit(s, p)) return s;
+        if (s.layerId === activeLayerId && s.kind === kind && strokeHit(s, p)) {
+          return s;
+        }
       }
     }
     return null;
@@ -884,6 +962,16 @@
       selectGlassColor(hex, { keepLibrary });
     } else if (colorPickerTarget === "metal") {
       selectMetalCustom(hex, { keepLibrary });
+    } else if (colorPickerTarget === "background") {
+      if (hex !== backgroundColor) {
+        if (!backgroundPickerHistoryPushed) {
+          pushHistory();
+          backgroundPickerHistoryPushed = true;
+        }
+        backgroundColor = hex;
+        if (layersBgSwatch) layersBgSwatch.style.background = hex;
+        scheduleRender("full");
+      }
     }
     syncPickerUI();
   }
@@ -963,9 +1051,11 @@
   function openCustomColorPicker(which) {
     const host = which === "metal" ? metalSplit : glassSplit;
     const picker = ensureColorPicker();
+    picker.classList.remove("is-layers-bg");
+    picker.style.bottom = "";
     if (picker.parentElement !== host) host.appendChild(picker);
 
-    // Keep the matching library open under the picker; close Size.
+    // Keep the matching library open under the picker; close Size/Layers.
     openLibrary = which;
     const isMetal = which === "metal";
     metalLibrary.hidden = !isMetal;
@@ -973,6 +1063,8 @@
     setMaterialLibraryExpanded(which);
     sizePanel.hidden = true;
     sizeBtn.setAttribute("aria-expanded", "false");
+    layersPanel.hidden = true;
+    layersBtn.setAttribute("aria-expanded", "false");
 
     const hex =
       which === "glass"
@@ -984,8 +1076,33 @@
           : customMetalHex;
     pickerHsv = hexToHsv(hex);
     colorPickerTarget = which;
+    backgroundPickerHistoryPushed = false;
     picker.hidden = false;
     applyPickerColor(true);
+  }
+
+  function openBackgroundColorPicker() {
+    const picker = ensureColorPicker();
+    picker.classList.add("is-layers-bg");
+    if (picker.parentElement !== layersSplit) layersSplit.appendChild(picker);
+
+    openLibrary = "layers";
+    metalLibrary.hidden = true;
+    glassLibrary.hidden = true;
+    setMaterialLibraryExpanded(null);
+    sizePanel.hidden = true;
+    sizeBtn.setAttribute("aria-expanded", "false");
+    layersPanel.hidden = false;
+    layersBtn.setAttribute("aria-expanded", "true");
+
+    pickerHsv = hexToHsv(backgroundColor);
+    colorPickerTarget = "background";
+    backgroundPickerHistoryPushed = false;
+    picker.hidden = false;
+    const panelH = layersPanel.getBoundingClientRect().height || 0;
+    picker.style.bottom = `calc(100% + 0.65rem + ${panelH + 8}px)`;
+    syncPickerUI();
+    clampLayersPanel();
   }
 
   function toggleLibrary(which) {
@@ -1001,6 +1118,8 @@
     setMaterialLibraryExpanded(which);
     sizePanel.hidden = true;
     sizeBtn.setAttribute("aria-expanded", "false");
+    layersPanel.hidden = true;
+    layersBtn.setAttribute("aria-expanded", "false");
     syncMaterialLabels();
   }
 
@@ -1016,7 +1135,319 @@
     setMaterialLibraryExpanded(null);
     sizePanel.hidden = false;
     sizeBtn.setAttribute("aria-expanded", "true");
+    layersPanel.hidden = true;
+    layersBtn.setAttribute("aria-expanded", "false");
     syncSizeUi();
+  }
+
+  function clampLayersPanel() {
+    if (layersPanel.hidden) return;
+    layersPanel.style.transform = "";
+    const panelRect = layersPanel.getBoundingClientRect();
+    const dockRect = dock.getBoundingClientRect();
+    // Line the popup's right edge up with the dock's right edge.
+    let shiftX = dockRect.right - panelRect.right;
+    const left = panelRect.left + shiftX;
+    const right = panelRect.right + shiftX;
+    if (left < 8) shiftX += 8 - left;
+    if (right > window.innerWidth - 8) shiftX -= right - (window.innerWidth - 8);
+    layersPanel.style.transform = shiftX ? `translateX(${shiftX}px)` : "";
+  }
+
+  function toggleLayersPanel() {
+    if (openLibrary === "layers") {
+      closeLibraries();
+      return;
+    }
+    closeColorPicker();
+    openLibrary = "layers";
+    metalLibrary.hidden = true;
+    glassLibrary.hidden = true;
+    setMaterialLibraryExpanded(null);
+    sizePanel.hidden = true;
+    sizeBtn.setAttribute("aria-expanded", "false");
+    layersPanel.hidden = false;
+    layersBtn.setAttribute("aria-expanded", "true");
+    syncLayersPanel();
+    clampLayersPanel();
+  }
+
+  function layerIndexById(id) {
+    return layers.findIndex((l) => l.id === id);
+  }
+
+  function selectLayer(id) {
+    if (!layers.some((l) => l.id === id)) return;
+    activeLayerId = id;
+    if (selectedId != null) {
+      const sel = strokes.find((s) => s.id === selectedId);
+      if (!sel || sel.layerId !== id) selectedId = null;
+    }
+    syncChrome();
+    syncLayersPanel();
+    render();
+  }
+
+  function addLayer() {
+    if (layers.length >= MAX_EDITABLE_LAYERS) return;
+    pushHistory();
+    const id = nextLayerId++;
+    const layer = { id, name: `Layer ${id}`, visible: true };
+    const idx = layerIndexById(activeLayerId);
+    const insertAt = idx < 0 ? layers.length : idx + 1;
+    layers.splice(insertAt, 0, layer);
+    activeLayerId = id;
+    selectedId = null;
+    syncChrome();
+    syncLayersPanel();
+    render();
+  }
+
+  function toggleLayerVisibility(id) {
+    const layer = layers.find((l) => l.id === id);
+    if (!layer) return;
+    pushHistory();
+    layer.visible = !layer.visible;
+    syncLayersPanel();
+    markAllDirty();
+    render();
+  }
+
+  function deleteLayer(id) {
+    if (layers.length <= 1) return;
+    const idx = layerIndexById(id);
+    if (idx < 0) return;
+    pushHistory();
+    layers.splice(idx, 1);
+    strokes = strokes.filter((s) => s.layerId !== id);
+    if (selectedId != null && !strokes.some((s) => s.id === selectedId)) {
+      selectedId = null;
+    }
+    if (activeLayerId === id) {
+      const next = layers[Math.min(idx, layers.length - 1)];
+      activeLayerId = next.id;
+    }
+    syncChrome();
+    syncLayersPanel();
+    markAllDirty();
+    render();
+  }
+
+  function reorderLayer(fromIndex, toIndex) {
+    if (fromIndex === toIndex) return;
+    if (fromIndex < 0 || toIndex < 0 || fromIndex >= layers.length || toIndex >= layers.length) {
+      return;
+    }
+    pushHistory();
+    const [moved] = layers.splice(fromIndex, 1);
+    layers.splice(toIndex, 0, moved);
+    syncLayersPanel();
+    markAllDirty();
+    render();
+  }
+
+  function strokeTint(s) {
+    if (s.kind === "glass") {
+      const col = glassColorById(s.color);
+      return col ? col.deep : "#6a9a96";
+    }
+    const col = metalPresetById(s.color);
+    return col ? col.deep : "#7a8794";
+  }
+
+  function paintLayerThumbnail(canvas, layerId) {
+    const thumbDpr = Math.min(2, window.devicePixelRatio || 1);
+    const css = LAYER_THUMB_CSS;
+    const pw = Math.round(css * thumbDpr);
+    const ph = Math.round(css * thumbDpr);
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
+    }
+    const tctx = canvas.getContext("2d");
+    tctx.setTransform(1, 0, 0, 1, 0, 0);
+    tctx.clearRect(0, 0, pw, ph);
+
+    const list = strokes.filter((s) => s.layerId === layerId);
+    if (activeStroke && activeStroke.layerId === layerId) list.push(activeStroke);
+    if (list.length === 0 || width <= 0 || height <= 0) return;
+
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const s of list) {
+      const pad = s.width / 2;
+      for (const p of s.points) {
+        minX = Math.min(minX, p.x - pad);
+        minY = Math.min(minY, p.y - pad);
+        maxX = Math.max(maxX, p.x + pad);
+        maxY = Math.max(maxY, p.y + pad);
+      }
+    }
+    if (!Number.isFinite(minX)) return;
+
+    const bw = Math.max(1, maxX - minX);
+    const bh = Math.max(1, maxY - minY);
+    const scale = Math.min(pw / bw, ph / bh) * 0.86;
+    const ox = (pw - bw * scale) / 2 - minX * scale;
+    const oy = (ph - bh * scale) / 2 - minY * scale;
+
+    tctx.lineCap = "round";
+    tctx.lineJoin = "round";
+    for (const s of list) {
+      if (s.points.length === 0) continue;
+      tctx.strokeStyle = strokeTint(s);
+      tctx.globalAlpha = s.kind === "glass" ? 0.72 : 0.92;
+      tctx.lineWidth = Math.max(1.2, s.width * scale);
+      tctx.beginPath();
+      tctx.moveTo(s.points[0].x * scale + ox, s.points[0].y * scale + oy);
+      for (let i = 1; i < s.points.length; i++) {
+        tctx.lineTo(s.points[i].x * scale + ox, s.points[i].y * scale + oy);
+      }
+      tctx.stroke();
+    }
+    tctx.globalAlpha = 1;
+  }
+
+  function syncLayersPanel() {
+    if (!layersList) return;
+    const count = layers.length;
+    layersCount.textContent = `${count}/${MAX_EDITABLE_LAYERS}`;
+    layersAddBtn.disabled = count >= MAX_EDITABLE_LAYERS;
+    if (layersBgSwatch) layersBgSwatch.style.background = backgroundColor;
+
+    const canDelete = count > 1;
+    const frag = document.createDocumentFragment();
+    // UI top = front: reverse of storage order
+    for (let i = layers.length - 1; i >= 0; i--) {
+      const layer = layers[i];
+      const row = document.createElement("div");
+      row.className = "layers-row" + (layer.id === activeLayerId ? " is-active" : "");
+      row.dataset.layerId = String(layer.id);
+      row.dataset.layerIndex = String(i);
+      row.setAttribute("role", "listitem");
+      row.tabIndex = 0;
+
+      const thumbWrap = document.createElement("div");
+      thumbWrap.className = "layers-thumb";
+      const thumb = document.createElement("canvas");
+      thumb.width = LAYER_THUMB_CSS;
+      thumb.height = LAYER_THUMB_CSS;
+      paintLayerThumbnail(thumb, layer.id);
+      thumbWrap.appendChild(thumb);
+
+      const name = document.createElement("span");
+      name.className = "layers-row-name";
+      name.textContent = layer.name;
+
+      const actions = document.createElement("div");
+      actions.className = "layers-row-actions";
+
+      const eyeBtn = document.createElement("button");
+      eyeBtn.type = "button";
+      eyeBtn.className = "layers-icon-btn" + (layer.visible ? "" : " is-off");
+      eyeBtn.title = layer.visible ? "Hide layer" : "Show layer";
+      eyeBtn.setAttribute("aria-label", layer.visible ? "Hide layer" : "Show layer");
+      eyeBtn.innerHTML = layer.visible
+        ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`
+        : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.7a3 3 0 004.2 4.2"/><path d="M9.9 5.1A11 11 0 0122 12s-1.4 2.7-4.2 4.7"/><path d="M6.1 6.1C3.9 7.8 2 12 2 12s3.5 7 10 7a10.5 10.5 0 004.1-.8"/></svg>`;
+      eyeBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleLayerVisibility(layer.id);
+      });
+      eyeBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "layers-icon-btn";
+      delBtn.title = canDelete ? "Delete layer" : "Keep at least one layer";
+      delBtn.setAttribute("aria-label", "Delete layer");
+      delBtn.disabled = !canDelete;
+      delBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>`;
+      delBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        deleteLayer(layer.id);
+      });
+      delBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
+
+      actions.append(eyeBtn, delBtn);
+      row.append(thumbWrap, name, actions);
+
+      row.addEventListener("click", () => selectLayer(layer.id));
+      row.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          selectLayer(layer.id);
+        }
+      });
+
+      row.addEventListener("pointerdown", (e) => {
+        if (e.button != null && e.button !== 0) return;
+        if (e.target instanceof Element && e.target.closest(".layers-icon-btn")) return;
+        layerDrag = {
+          layerId: layer.id,
+          startY: e.clientY,
+          fromIndex: i,
+        };
+        row.classList.add("is-dragging");
+        try {
+          row.setPointerCapture(e.pointerId);
+        } catch (_) {
+          /* ignore */
+        }
+      });
+      row.addEventListener("pointermove", (e) => {
+        if (!layerDrag || layerDrag.layerId !== layer.id) return;
+        const over = document.elementFromPoint(e.clientX, e.clientY);
+        const overRow =
+          over instanceof Element ? over.closest(".layers-row") : null;
+        layersList.querySelectorAll(".layers-row.is-drag-over").forEach((el) => {
+          el.classList.remove("is-drag-over");
+        });
+        if (overRow && overRow !== row) overRow.classList.add("is-drag-over");
+      });
+      row.addEventListener("pointerup", (e) => {
+        if (!layerDrag || layerDrag.layerId !== layer.id) return;
+        row.classList.remove("is-dragging");
+        layersList.querySelectorAll(".layers-row.is-drag-over").forEach((el) => {
+          el.classList.remove("is-drag-over");
+        });
+        const over = document.elementFromPoint(e.clientX, e.clientY);
+        const overRow =
+          over instanceof Element ? over.closest(".layers-row") : null;
+        const fromIndex = layerDrag.fromIndex;
+        layerDrag = null;
+        if (overRow && overRow.dataset.layerIndex != null) {
+          const toIndex = Number(overRow.dataset.layerIndex);
+          if (Number.isFinite(toIndex)) reorderLayer(fromIndex, toIndex);
+        }
+        try {
+          row.releasePointerCapture(e.pointerId);
+        } catch (_) {
+          /* ignore */
+        }
+      });
+      row.addEventListener("pointercancel", () => {
+        row.classList.remove("is-dragging");
+        layersList.querySelectorAll(".layers-row.is-drag-over").forEach((el) => {
+          el.classList.remove("is-drag-over");
+        });
+        layerDrag = null;
+      });
+
+      frag.appendChild(row);
+    }
+    layersList.replaceChildren(frag);
+  }
+
+  function refreshLayerThumbnails() {
+    if (layersPanel.hidden) return;
+    layersList.querySelectorAll(".layers-row").forEach((row) => {
+      const id = Number(row.dataset.layerId);
+      const canvas = row.querySelector("canvas");
+      if (canvas && Number.isFinite(id)) paintLayerThumbnail(canvas, id);
+    });
   }
 
   /** Activate metal/glass draw, or open its preset library when already active. */
@@ -1132,6 +1563,10 @@
     const next = [];
 
     for (const s of strokes) {
+      if (s.layerId !== activeLayerId) {
+        next.push(s);
+        continue;
+      }
       const radius = brushR;
       if (!strokeIntersectsDisk(s, p, radius)) {
         next.push(s);
@@ -1162,6 +1597,7 @@
           kind: s.kind,
           color: s.color,
           width: s.width,
+          layerId: s.layerId,
           points: frags[f],
         });
       }
@@ -1300,11 +1736,11 @@
     ctx.shadowBlur = 8;
     ctx.shadowOffsetX = 0;
     ctx.shadowOffsetY = 2;
-    ctx.fillStyle = "#f4f4f2";
+    ctx.fillStyle = backgroundColor;
     ctx.fillRect(f, f, innerW, innerH);
     ctx.restore();
 
-    ctx.fillStyle = "#f4f4f2";
+    ctx.fillStyle = backgroundColor;
     ctx.fillRect(f, f, innerW, innerH);
 
     // Soft marble wash — low opacity hides the upscaled source resolution.
@@ -1540,14 +1976,26 @@
     glassGroupCache.clear();
   }
 
-  function strokesOfKind(kind) {
-    const list = strokes.filter((s) => s.kind === kind);
-    if (activeStroke && activeStroke.kind === kind) list.push(activeStroke);
+  /**
+   * @param {"silver"|"glass"} kind
+   * @param {number | null} [layerId]
+   */
+  function strokesOfKind(kind, layerId = null) {
+    const list = strokes.filter(
+      (s) => s.kind === kind && (layerId == null || s.layerId === layerId)
+    );
+    if (
+      activeStroke &&
+      activeStroke.kind === kind &&
+      (layerId == null || activeStroke.layerId === layerId)
+    ) {
+      list.push(activeStroke);
+    }
     return list;
   }
 
-  function hasSilverStrokes() {
-    return strokesOfKind("silver").length > 0;
+  function hasSilverStrokes(layerId = null) {
+    return strokesOfKind("silver", layerId).length > 0;
   }
 
   /** Content signature for a same-color glass group (invalidates when the stroke geometry changes). */
@@ -1574,10 +2022,12 @@
 
   /**
    * @param {"live"|"full"} quality
-   * @param {{ needDist?: boolean }} [opts]
+   * @param {{ needDist?: boolean, layerId?: number }} [opts]
    */
   function buildGlassLayer(quality = "full", opts) {
     const needDist = !!(opts && opts.needDist);
+    const layerId = opts && opts.layerId != null ? opts.layerId : null;
+    const cachePrefix = layerId == null ? "" : `${layerId}|`;
     const c = glassLayerCtx;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, glassLayer.canvas.width, glassLayer.canvas.height);
@@ -1588,13 +2038,21 @@
     dc.fillStyle = "#000";
     dc.fillRect(0, 0, glassLayer.dist.width, glassLayer.dist.height);
     glassLayer.hasDist = false;
-    glassLayer.builtVersion = glassLayer.version;
+    // Unique per build so glassProbe/isOnTop don't reuse another layer's distance field.
+    glassLayer.builtVersion =
+      glassLayer.version * 10000 + (layerId == null ? 0 : layerId + 1);
     glassLayer.builtQuality = quality;
 
-    const list = strokesOfKind("glass");
+    const list = strokesOfKind("glass", layerId);
     glassLayer.empty = list.length === 0;
     if (glassLayer.empty) {
-      clearGlassGroupCache();
+      if (layerId == null) {
+        clearGlassGroupCache();
+      } else {
+        for (const key of [...glassGroupCache.keys()]) {
+          if (key.startsWith(cachePrefix)) glassGroupCache.delete(key);
+        }
+      }
       return;
     }
 
@@ -1605,9 +2063,11 @@
       groups.get(s.color).push(s);
     }
 
-    // Drop cache entries for colors that are no longer present
-    for (const key of glassGroupCache.keys()) {
-      if (!groups.has(key)) glassGroupCache.delete(key);
+    // Drop cache entries for this layer's colors that are no longer present
+    for (const key of [...glassGroupCache.keys()]) {
+      if (layerId != null && !key.startsWith(cachePrefix)) continue;
+      const colorKey = layerId == null ? key : key.slice(cachePrefix.length);
+      if (!groups.has(colorKey)) glassGroupCache.delete(key);
     }
 
     const maxArea = quality === "live" ? SILVER.liveArea : 0;
@@ -1615,9 +2075,10 @@
 
     for (const [colorId, group] of groups) {
       const col = glassColorById(colorId);
+      const cacheKey = `${cachePrefix}${colorId}`;
       if (glassGL) {
         const sig = glassGroupSignature(group);
-        let entry = glassGroupCache.get(colorId);
+        let entry = glassGroupCache.get(cacheKey);
         const cacheHit =
           entry &&
           entry.sig === sig &&
@@ -1641,7 +2102,7 @@
             return;
           }
           if (!rect) {
-            glassGroupCache.delete(colorId);
+            glassGroupCache.delete(cacheKey);
             continue;
           }
           if (!entry) {
@@ -1656,7 +2117,7 @@
               w: 0,
               h: 0,
             };
-            glassGroupCache.set(colorId, entry);
+            glassGroupCache.set(cacheKey, entry);
           }
           ensureGroupCacheCanvases(entry, rect.sw, rect.sh);
           const ec = entry.color.getContext("2d");
@@ -1739,16 +2200,13 @@
     }
   }
 
-  /** @param {"live"|"full"} [quality] */
-  function drawGlass(quality = "full") {
+  /** @param {"live"|"full"} [quality] @param {number} [layerId] */
+  function drawGlass(quality = "full", layerId) {
     stage.dataset.glassRenderer = glassGL ? "webgl" : "simple";
-    // Dist lets silver wrap glass; keep it whenever silver exists (including live erase remolds).
-    const needDist = hasSilverStrokes();
-    const stale =
-      glassLayer.builtVersion !== glassLayer.version ||
-      (needDist && !glassLayer.hasDist && !glassLayer.empty) ||
-      (quality === "full" && glassLayer.builtQuality !== "full");
-    if (stale) buildGlassLayer(quality, { needDist });
+    // Dist lets silver wrap glass on this layer; keep it whenever silver exists here.
+    const needDist = hasSilverStrokes(layerId);
+    // Always rebuild per layer so sequential layer passes don't skip via global stale flags.
+    buildGlassLayer(quality, { needDist, layerId });
     if (glassLayer.empty) return;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -2086,8 +2544,8 @@
     return true;
   }
 
-  function buildMetal(quality) {
-    const list = strokesOfKind("silver");
+  function buildMetal(quality, layerId = null) {
+    const list = strokesOfKind("silver", layerId);
     if (list.length === 0) {
       metal.builtQuality = quality;
       emptyMetal();
@@ -2127,77 +2585,74 @@
     metal.builtQuality = quality;
   }
 
-  function drawMetalGL(quality = "full") {
+  function drawMetalGL(quality = "full", layerId = null) {
     if (silverGL.isLost()) {
       disableGL(new Error("WebGL context lost"));
       return false;
     }
-    const stale =
-      metal.builtVersion !== metal.version ||
-      (quality === "full" && metal.builtQuality !== "full");
-    if (stale) {
-      try {
-        const list = strokesOfKind("silver");
-        // Live frames cap resolution (same budget as glass). Full settles at native DPR.
-        const maxArea = quality === "live" ? SILVER.liveArea : 0;
-        // Glass molding stays on during live erase so metal does not unwrap mid-gesture.
-        const glass =
-          glassGL && !glassLayer.empty && glassLayer.hasDist
-            ? { color: glassLayer.canvas, dist: glassLayer.dist, version: glassLayer.builtVersion }
-            : null;
+    // Always rebuild per layer so sequential layer passes stay isolated.
+    try {
+      const list = strokesOfKind("silver", layerId);
+      // Live frames cap resolution (same budget as glass). Full settles at native DPR.
+      const maxArea = quality === "live" ? SILVER.liveArea : 0;
+      // Glass molding stays on during live erase so metal does not unwrap mid-gesture.
+      // Mold only against this layer's glass (already in glassLayer scratch).
+      const glass =
+        glassGL && !glassLayer.empty && glassLayer.hasDist
+          ? { color: glassLayer.canvas, dist: glassLayer.dist, version: glassLayer.builtVersion }
+          : null;
 
-        // Group by metal color (same-color strokes fuse; different colors composite)
-        const groups = new Map();
-        for (const s of list) {
-          if (!groups.has(s.color)) groups.set(s.color, []);
-          groups.get(s.color).push(s);
-        }
-
-        const c = metalLayerCtx;
-        c.setTransform(1, 0, 0, 1, 0, 0);
-        c.clearRect(0, 0, metal.layer.width, metal.layer.height);
-        c.imageSmoothingEnabled = false; // 1:1 device pixels
-        metal.glEmpty = true;
-        for (const [colorId, colorGroup] of groups) {
-          const col = metalPresetById(colorId);
-          const molded = [];
-          const onTop = [];
-          for (const s of colorGroup) (glass && isOnTop(s) ? onTop : molded).push(s);
-          for (const [group, g] of [
-            [molded, glass],
-            [onTop, null],
-          ]) {
-            if (group.length === 0) continue;
-            const r = silverGL.render(group, {
-              ...SILVER,
-              maxArea,
-              glass: g,
-              wrap: WRAP,
-              tintLight: col.lightRgb,
-              tintDeep: col.deepRgb,
-            });
-            if (!r) continue;
-            c.drawImage(
-              silverGL.canvas,
-              r.sx,
-              r.sy,
-              r.sw,
-              r.sh,
-              r.x * dpr,
-              r.y * dpr,
-              r.w * dpr,
-              r.h * dpr
-            );
-            metal.glEmpty = false;
-          }
-        }
-      } catch (err) {
-        disableGL(err);
-        return false;
+      // Group by metal color within this layer (same-color fuses; no cross-layer merge)
+      const groups = new Map();
+      for (const s of list) {
+        if (!groups.has(s.color)) groups.set(s.color, []);
+        groups.get(s.color).push(s);
       }
-      metal.builtVersion = metal.version;
-      metal.builtQuality = quality;
+
+      const c = metalLayerCtx;
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, metal.layer.width, metal.layer.height);
+      c.imageSmoothingEnabled = false; // 1:1 device pixels
+      metal.glEmpty = true;
+      for (const [colorId, colorGroup] of groups) {
+        const col = metalPresetById(colorId);
+        const molded = [];
+        const onTop = [];
+        for (const s of colorGroup) (glass && isOnTop(s) ? onTop : molded).push(s);
+        for (const [group, g] of [
+          [molded, glass],
+          [onTop, null],
+        ]) {
+          if (group.length === 0) continue;
+          const r = silverGL.render(group, {
+            ...SILVER,
+            maxArea,
+            glass: g,
+            wrap: WRAP,
+            tintLight: col.lightRgb,
+            tintDeep: col.deepRgb,
+          });
+          if (!r) continue;
+          c.drawImage(
+            silverGL.canvas,
+            r.sx,
+            r.sy,
+            r.sw,
+            r.sh,
+            r.x * dpr,
+            r.y * dpr,
+            r.w * dpr,
+            r.h * dpr
+          );
+          metal.glEmpty = false;
+        }
+      }
+    } catch (err) {
+      disableGL(err);
+      return false;
     }
+    metal.builtVersion = metal.version;
+    metal.builtQuality = quality;
     if (metal.glEmpty) return true;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -2250,16 +2705,13 @@
     return v;
   }
 
-  function drawMetal(quality) {
-    if (silverGL && drawMetalGL(quality)) {
+  function drawMetal(quality, layerId = null) {
+    if (silverGL && drawMetalGL(quality, layerId)) {
       stage.dataset.renderer = "webgl";
       return;
     }
     stage.dataset.renderer = "cpu";
-    const stale =
-      metal.builtVersion !== metal.version ||
-      (quality === "full" && metal.builtQuality !== "full");
-    if (stale) buildMetal(quality);
+    buildMetal(quality, layerId);
     if (metal.empty) return;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -2268,10 +2720,11 @@
   }
 
   /** Halo behind the selected stroke; drawn at the layer the stroke lives on. */
-  function drawSelection(kind) {
+  function drawSelection(kind, layerId = null) {
     if (tool !== "select" || selectedId == null) return;
     const sel = strokes.find((st) => st.id === selectedId);
     if (!sel || sel.kind !== kind) return;
+    if (layerId != null && sel.layerId !== layerId) return;
     ctx.save();
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
@@ -2291,11 +2744,15 @@
   /** quality "live" = fast, low-res (while drawing / dragging); "full" = settled. */
   function render(quality = "full") {
     drawWorkbench();
-    // Layer order: bench, glass, silver (silver sits over the stone)
-    drawSelection("glass");
-    drawGlass(quality);
-    drawSelection("silver");
-    drawMetal(quality);
+    // Document layers bottom → top; within each: glass then silver (metal molds to same-layer glass).
+    for (const layer of layers) {
+      if (!layer.visible) continue;
+      drawSelection("glass", layer.id);
+      drawGlass(quality, layer.id);
+      drawSelection("silver", layer.id);
+      drawMetal(quality, layer.id);
+    }
+    if (quality === "full" || openLibrary === "layers") refreshLayerThumbnails();
   }
 
   let rafId = 0;
@@ -2341,17 +2798,20 @@
       kind: s.kind,
       color: s.color,
       width: s.width,
+      layerId: s.layerId,
       points: s.points.map((p) => ({ x: p.x, y: p.y })),
     };
   }
 
   function pasteStrokeFromData(data, { offsetX = PASTE_OFFSET, offsetY = PASTE_OFFSET } = {}) {
+    if (!ensureActiveLayerDrawable()) return null;
     pushHistory();
     const clone = {
       id: nextStrokeId++,
       kind: data.kind,
       color: data.color,
       width: data.width,
+      layerId: activeLayerId,
       points: data.points.map((p) => ({ x: p.x + offsetX, y: p.y + offsetY })),
     };
     strokes.push(clone);
@@ -2373,16 +2833,14 @@
   function pasteClipboard() {
     if (strokeClipboard == null) return false;
     if (tool !== "select") setTool("select");
-    pasteStrokeFromData(strokeClipboard);
-    return true;
+    return !!pasteStrokeFromData(strokeClipboard);
   }
 
   function duplicateSelected() {
     if (tool !== "select" || selectedId == null) return false;
     const s = strokes.find((st) => st.id === selectedId);
     if (!s) return false;
-    pasteStrokeFromData(s);
-    return true;
+    return !!pasteStrokeFromData(s);
   }
 
   function armClearConfirm() {
@@ -2420,14 +2878,19 @@
   }
 
   function clearAll() {
-    if (strokes.length === 0 && !activeStroke) return;
+    const hasContent = strokes.length > 0 || !!activeStroke || layers.length > 1;
+    if (!hasContent) return;
     pushHistory();
     strokes = [];
     activeStroke = null;
     selectedId = null;
     drag = null;
+    layers = [{ id: 1, name: "Layer 1", visible: true }];
+    activeLayerId = 1;
+    nextLayerId = Math.max(nextLayerId, 2);
     disarmClearConfirm();
     syncChrome();
+    syncLayersPanel();
     markAllDirty();
     render();
   }
@@ -2459,10 +2922,18 @@
     if (e.button !== undefined && e.button !== 0) return;
     closeLibraries();
     const p = pointerPos(e);
-    canvas.setPointerCapture(e.pointerId);
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch (_) {
+      /* synthetic / already released */
+    }
 
-    // Select — pick, drag, and delete any stroke (silver first, then glass).
+    // Select — pick, drag, and delete strokes on the active layer only.
     if (tool === "select") {
+      if (!isActiveLayerDrawable()) {
+        showToast("Unhide this layer to select.");
+        return;
+      }
       const hit = hitStrokeAt(p);
       if (hit) {
         selectedId = hit.id;
@@ -2488,6 +2959,7 @@
 
     // Eraser — punch a Size-scaled circle through strokes; one undo entry per gesture.
     if (tool === "erase") {
+      if (!ensureActiveLayerDrawable()) return;
       const hadSelection = selectedId != null;
       selectedId = null;
       eraseCursor = p;
@@ -2499,6 +2971,7 @@
     }
 
     // Draw paints a new stroke with the active material; it never moves anything
+    if (!ensureActiveLayerDrawable()) return;
     selectedId = null;
     activeStroke = {
       id: nextStrokeId++,
@@ -2506,6 +2979,7 @@
       color: material === "glass" ? glassColor : metalPreset,
       points: [p],
       width: thickness,
+      layerId: activeLayerId,
     };
     drag = { kind: "draw", start: p, origin: {}, last: p };
     syncChrome();
@@ -2648,6 +3122,20 @@
   });
   sizePanel.addEventListener("pointerdown", (e) => e.stopPropagation());
 
+  layersBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggleLayersPanel();
+  });
+  layersPanel.addEventListener("pointerdown", (e) => e.stopPropagation());
+  layersAddBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    addLayer();
+  });
+  layersBgSwatch.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openBackgroundColorPicker();
+  });
+
   dockExpandHit.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -2685,6 +3173,7 @@
       e.target instanceof Element &&
       (e.target.closest(".preset-library") ||
         e.target.closest(".size-panel") ||
+        e.target.closest(".layers-panel") ||
         e.target.closest(".color-picker"))
     ) {
       return;
@@ -2857,6 +3346,7 @@
   sizes.glass = thickness;
   sizes.eraser = thickness;
   syncSizeUi();
+  syncLayersPanel();
   stage.dataset.tool = tool;
   syncDock();
   syncChrome();
