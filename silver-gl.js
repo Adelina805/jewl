@@ -22,8 +22,9 @@
 (() => {
   "use strict";
 
-  const MAX_TEXELS = 6000000; // field texture budget (whole canvas)
-  const MAX_FIELD_SCALE = 2; // field texels per CSS px
+  const MAX_TEXELS = 8000000; // field texture budget (whole canvas)
+  // Allow field > display DPR so height/normals supersample chrome (final shade stays at DPR).
+  const MAX_FIELD_SCALE = 3; // field texels per CSS px
   const PAD = 60; // CSS px the metal may extend beyond the canvas
   const SIGMA_REDUCED = 4.5; // wide blurs are done at a resolution where sigma <= this
   const DIST_RANGE = 16; // CSS px: fine glass edge distance is stored in 8 bits over +-this range
@@ -588,10 +589,11 @@ float envLum(vec3 r) {
   float v = rz >= 0.0 ? 0.74 + 0.12 * rz : 0.74 + 0.16 * rz;
   float t = (rz - 0.36) / 0.2;
   v *= 1.0 - 0.82 * exp(-t * t);
-  v += (1.0 - v) * smoothstep(0.84, 0.94, dot(r, ENV_KEY));
+  v += (1.0 - v) * smoothstep(0.82, 0.96, dot(r, ENV_KEY));
   v *= 1.0 - 0.88 * smoothstep(0.3, 0.8, dot(r, ENV_DARK));
   v *= 1.0 - 0.7 * smoothstep(0.55, 0.88, dot(r, ENV_DARK2));
-  v = max(v, smoothstep(0.975, 0.992, dot(r, ENV_STRIP)));
+  // soft strip so residual height facets don't tile the chrome
+  v = max(v, smoothstep(0.955, 0.995, dot(r, ENV_STRIP)));
   return pow(clamp(v, 0.0, 1.0), 1.12);
 }
 
@@ -866,7 +868,7 @@ void main() {
       const cssW = wCss + PAD * 2;
       const cssH = hCss + PAD * 2;
       const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-      fs = Math.min(dpr, MAX_FIELD_SCALE, Math.sqrt(MAX_TEXELS / (cssW * cssH)));
+      fs = Math.min(MAX_FIELD_SCALE, Math.sqrt(MAX_TEXELS / (cssW * cssH)));
       fs = Math.min(fs, (maxTex - 4) / Math.max(cssW, cssH));
       const nw = Math.ceil(cssW * fs) + 2;
       const nh = Math.ceil(cssH * fs) + 2;
@@ -1280,7 +1282,9 @@ void main() {
       if (material === "silver") glassU(progs.height);
       fullscreen();
       // take the stair-steps and medial-axis creases out of the distance field
-      const hSigma = Math.min(4, Math.max(1.4, 0.12 * Rg));
+      // silver gets a slightly stronger blur so chrome normals don't facet when zoomed
+      const hFloor = material === "silver" ? 1.85 : 1.6;
+      const hSigma = Math.min(4, Math.max(hFloor, 0.12 * Rg));
       blur(tex.tmpA, tex.tmpB, gw, gh, 1, 0, hSigma);
       blur(tex.tmpB, tex.height, gw, gh, 0, 1, hSigma);
 
