@@ -780,8 +780,8 @@ input[type="range"]:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
   padding: 0;
   border: none;
   border-radius: 50%;
@@ -797,8 +797,8 @@ input[type="range"]:focus-visible {
 .size-knob {
   position: relative;
   display: block;
-  width: 1.85rem;
-  height: 1.85rem;
+  width: 2.15rem;
+  height: 2.15rem;
   border-radius: 50%;
   box-sizing: border-box;
   /* Dark mounting seam into the wood; linear brush grain (not radial ticks). */
@@ -835,7 +835,7 @@ input[type="range"]:focus-visible {
   align-items: center;
   justify-content: center;
   padding: 0 0.12rem;
-  font-size: 0.58rem;
+  font-size: 0.66rem;
   font-weight: 600;
   letter-spacing: -0.01em;
   color: #2c343c;
@@ -1017,9 +1017,9 @@ input[type="range"]:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  padding: 0.12rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.08rem;
   border: none;
   border-radius: 0;
   background: transparent;
@@ -1389,17 +1389,22 @@ input[type="range"]:focus-visible {
   }
 
   .size-btn {
-    width: 2.1rem;
-    height: 2.1rem;
+    width: 2.55rem;
+    height: 2.55rem;
   }
 
   .size-knob {
-    width: 1.72rem;
-    height: 1.72rem;
+    width: 2rem;
+    height: 2rem;
   }
 
   .size-knob-value {
-    font-size: 0.58rem;
+    font-size: 0.62rem;
+  }
+
+  .layers-btn {
+    width: 2.55rem;
+    height: 2.55rem;
   }
 }
 
