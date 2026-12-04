@@ -13,7 +13,6 @@
   const thicknessInput = document.getElementById("thickness");
   const thicknessValue = document.getElementById("thickness-value");
   const sizeBtn = document.getElementById("size-btn");
-  const sizeBtnDot = document.getElementById("size-btn-dot");
   const sizeBtnLabel = document.getElementById("size-btn-label");
   const sizePanel = document.getElementById("size-panel");
   const sizePresetsEl = document.getElementById("size-presets");
@@ -514,19 +513,19 @@
     return Math.min(SIZE_MAX, Math.max(SIZE_MIN, Math.round(n)));
   }
 
-  /** Map brush size to the dock preview-dot diameter (CSS rem). */
-  function sizeDotRem(n) {
+  /** Map brush size to the knob indicator angle (270° sweep, min at lower-left). */
+  function sizeKnobAngle(n) {
     const t = (clampSize(n) - SIZE_MIN) / (SIZE_MAX - SIZE_MIN);
-    return `${(0.22 + t * 0.5).toFixed(3)}rem`;
+    return `${(-135 + t * 270).toFixed(2)}deg`;
   }
 
   function syncSizeUi() {
     thicknessInput.value = String(thickness);
     thicknessInput.setAttribute("aria-valuenow", String(thickness));
-    sizeBtnDot.style.setProperty("--size-dot", sizeDotRem(thickness));
+    sizeBtn.style.setProperty("--size-knob-angle", sizeKnobAngle(thickness));
     sizeBtnLabel.textContent = String(thickness);
-    sizeBtn.title = `Size ${thickness}`;
-    sizeBtn.setAttribute("aria-label", `Size ${thickness}`);
+    sizeBtn.title = `Brush size: ${thickness}`;
+    sizeBtn.setAttribute("aria-label", `Brush size: ${thickness}`);
     if (document.activeElement !== thicknessValue) {
       thicknessValue.value = String(thickness);
     }

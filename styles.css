@@ -776,70 +776,84 @@ input[type="range"]:focus-visible {
 }
 
 .size-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.22rem;
-  height: 2.25rem;
-  padding: 0 0.38rem 0 0.48rem;
-  border-radius: 999px;
-  border: 1px solid transparent;
-  color: var(--ink-soft);
-  font-size: 0.82rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-  line-height: 1;
-  background: rgba(255, 255, 255, 0.28);
-  transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
-}
-
-/* Fixed slot so the preview dot never resizes the button. */
-.size-btn-dot {
+  --size-knob-angle: -118deg;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 0.72rem;
-  height: 0.72rem;
-  flex-shrink: 0;
-}
-
-.size-btn-dot::before {
-  content: "";
-  display: block;
-  width: var(--size-dot, 0.42rem);
-  height: var(--size-dot, 0.42rem);
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: none;
   border-radius: 50%;
-  background: currentColor;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25);
+  background: transparent;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  cursor: pointer;
+  transition: filter 160ms ease;
 }
 
-#size-btn-label {
-  flex: 0 0 auto;
-  width: 1.35rem;
-  text-align: center;
-}
-
-.size-btn svg {
+/* Mounted brushed-silver dial: seam + face stay put; only the tick rotates. */
+.size-knob {
+  position: relative;
   display: block;
-  width: 10px;
-  height: 10px;
-  flex-shrink: 0;
-  transition: transform 160ms ease;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 50%;
+  box-sizing: border-box;
+  /* Dark mounting seam into the wood; linear brush grain (not radial ticks). */
+  background:
+    radial-gradient(circle at 42% 32%, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0) 48%),
+    repeating-linear-gradient(
+      118deg,
+      rgba(255, 255, 255, 0.28) 0 0.5px,
+      rgba(140, 152, 164, 0.22) 0.5px 1px,
+      rgba(210, 220, 230, 0.18) 1px 1.5px
+    ),
+    linear-gradient(145deg, #f7fafc 0%, #c8d2dc 38%, #8f9eac 62%, #e6ecf1 100%);
+  box-shadow:
+    0 1px 2px rgba(42, 34, 26, 0.22),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.82),
+    inset 0 -1.5px 2px rgba(40, 48, 56, 0.28),
+    inset 0 0 0 1px rgba(90, 102, 114, 0.35);
 }
 
-.size-btn:hover {
-  color: var(--ink);
-  background: rgba(255, 255, 255, 0.45);
+.size-knob-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transform: rotate(var(--size-knob-angle));
+  transform-origin: 50% 50%;
 }
 
-.size-btn[aria-expanded="true"] {
-  color: var(--ink);
-  background: rgba(255, 255, 255, 0.5);
-  border-color: rgba(28, 36, 44, 0.14);
+.size-knob-value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.12rem;
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #2c343c;
+  text-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+  user-select: none;
 }
 
-.size-btn[aria-expanded="true"] svg {
-  transform: rotate(180deg);
+.size-btn:hover .size-knob {
+  filter: brightness(1.04);
+}
+
+.size-btn[aria-expanded="true"] .size-knob {
+  box-shadow:
+    0 1px 2px rgba(42, 34, 26, 0.26),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.85),
+    inset 0 -1.5px 2px rgba(40, 48, 56, 0.32),
+    inset 0 0 0 1px rgba(70, 82, 94, 0.45);
 }
 
 /* Same height band as color libraries; a bit wider so presets/slider breathe. */
@@ -1375,8 +1389,17 @@ input[type="range"]:focus-visible {
   }
 
   .size-btn {
+    width: 2.1rem;
     height: 2.1rem;
-    font-size: 0.78rem;
+  }
+
+  .size-knob {
+    width: 1.72rem;
+    height: 1.72rem;
+  }
+
+  .size-knob-value {
+    font-size: 0.58rem;
   }
 }
 

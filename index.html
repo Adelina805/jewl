@@ -285,17 +285,18 @@
                 type="button"
                 class="size-btn"
                 id="size-btn"
-                title="Size 10"
-                aria-label="Size 10"
+                title="Brush size: 10"
+                aria-label="Brush size: 10"
                 aria-haspopup="true"
                 aria-expanded="false"
                 aria-controls="size-panel"
               >
-                <span class="size-btn-dot" id="size-btn-dot" aria-hidden="true"></span>
-                <span id="size-btn-label">10</span>
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M6 9l6 6 6-6" />
-                </svg>
+                <span class="size-knob" aria-hidden="true">
+                  <svg class="size-knob-indicator" width="36" height="36" viewBox="0 0 36 36" fill="none">
+                    <line x1="18" y1="4.2" x2="18" y2="8.4" stroke="#3a424a" stroke-width="1.35" stroke-linecap="round" />
+                  </svg>
+                  <span class="size-knob-value" id="size-btn-label">10</span>
+                </span>
               </button>
               <div class="size-panel" id="size-panel" role="dialog" aria-label="Stroke size" hidden>
                 <div class="size-presets" id="size-presets" role="listbox" aria-label="Size presets"></div>
