@@ -21,7 +21,6 @@
   const layersBtn = document.getElementById("layers-btn");
   const layersPanel = document.getElementById("layers-panel");
   const layersList = document.getElementById("layers-list");
-  const layersCount = document.getElementById("layers-count");
   const layersAddBtn = document.getElementById("layers-add");
   const layersBgSwatch = document.getElementById("layers-bg-swatch");
   const toastEl = document.getElementById("toast");
@@ -1313,7 +1312,6 @@
   function syncLayersPanel() {
     if (!layersList) return;
     const count = layers.length;
-    layersCount.textContent = `${count}/${MAX_EDITABLE_LAYERS}`;
     layersAddBtn.disabled = count >= MAX_EDITABLE_LAYERS;
     if (layersBgSwatch) layersBgSwatch.style.background = backgroundColor;
 

@@ -1061,17 +1061,11 @@ input[type="range"]:focus-visible {
   letter-spacing: 0.01em;
 }
 
-.layers-panel-count {
-  margin-left: auto;
-  font-size: 0.68rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-soft);
-}
-
 .layers-add-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  margin-left: auto;
   width: 1.55rem;
   height: 1.55rem;
   padding: 0;
