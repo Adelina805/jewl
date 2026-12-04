@@ -1160,9 +1160,10 @@ input[type="range"]:focus-visible {
 }
 
 .layers-row-actions {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.1rem;
+  gap: 0.05rem;
   flex-shrink: 0;
 }
 
@@ -1170,13 +1171,31 @@ input[type="range"]:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.45rem;
-  height: 1.45rem;
+  /* Comfortable tap target; icon glyph stays visually small inside. */
+  width: 2rem;
+  height: 2rem;
+  min-width: 2rem;
+  min-height: 2rem;
   padding: 0;
-  border-radius: 0.35rem;
+  border-radius: 0.4rem;
   color: var(--ink-soft);
   background: transparent;
   transition: background 140ms ease, color 140ms ease, opacity 140ms ease;
+}
+
+.layers-icon-btn svg {
+  display: block;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.layers-more-glyph {
+  display: block;
+  font-size: 1.05rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  transform: translateY(-0.05em);
+  pointer-events: none;
 }
 
 .layers-icon-btn:hover:not(:disabled) {
@@ -1191,6 +1210,25 @@ input[type="range"]:focus-visible {
 
 .layers-icon-btn.is-off {
   opacity: 0.45;
+}
+
+.layers-more-btn {
+  transition:
+    background 140ms ease,
+    color 140ms ease,
+    opacity 140ms ease,
+    transform 160ms ease;
+}
+
+.layers-more-btn.is-delete-armed {
+  color: #8a3a2f;
+  background: rgba(138, 58, 47, 0.12);
+  transform: scale(1.06);
+}
+
+.layers-more-btn.is-delete-armed:hover:not(:disabled) {
+  color: #7a2f26;
+  background: rgba(138, 58, 47, 0.18);
 }
 
 .layers-background-row {

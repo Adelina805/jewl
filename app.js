@@ -212,6 +212,13 @@
   let toastTimer = 0;
   /** @type {null | {layerId:number, startY:number, fromIndex:number}} */
   let layerDrag = null;
+  /** ⋯ button currently armed as a red trash confirm. */
+  /** @type {null | {btn: HTMLButtonElement, layerId: number}} */
+  let armedLayerDelete = null;
+  const LAYER_MORE_ICON =
+    `<span class="layers-more-glyph" aria-hidden="true">⋯</span>`;
+  const LAYER_TRASH_ICON =
+    `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>`;
 
   /** @type {{strokes: Stroke[], selectedId: number|null, layers: DocLayer[], activeLayerId: number, backgroundColor: string}[]} */
   let undoStack = [];
@@ -329,6 +336,7 @@
   }
 
   function closeLibraries() {
+    closeLayerMenus();
     if (openLibrary == null && colorPickerTarget == null) return;
     openLibrary = null;
     metalLibrary.hidden = true;
@@ -1212,10 +1220,40 @@
     render();
   }
 
+  function setLayerMoreIdle(btn) {
+    btn.classList.remove("is-delete-armed");
+    btn.title = "Layer options";
+    btn.setAttribute("aria-label", "Layer options");
+    btn.innerHTML = LAYER_MORE_ICON;
+  }
+
+  function setLayerMoreArmed(btn) {
+    btn.classList.add("is-delete-armed");
+    btn.title = "Delete layer";
+    btn.setAttribute("aria-label", "Delete layer");
+    btn.innerHTML = LAYER_TRASH_ICON;
+  }
+
+  function closeLayerMenus() {
+    if (!armedLayerDelete) return false;
+    const { btn } = armedLayerDelete;
+    if (btn.isConnected) setLayerMoreIdle(btn);
+    armedLayerDelete = null;
+    return true;
+  }
+
+  function armLayerDelete(btn, layerId) {
+    closeLayerMenus();
+    if (layers.length <= 1) return;
+    setLayerMoreArmed(btn);
+    armedLayerDelete = { btn, layerId };
+  }
+
   function deleteLayer(id) {
     if (layers.length <= 1) return;
     const idx = layerIndexById(id);
     if (idx < 0) return;
+    closeLayerMenus();
     pushHistory();
     layers.splice(idx, 1);
     strokes = strokes.filter((s) => s.layerId !== id);
@@ -1311,11 +1349,11 @@
 
   function syncLayersPanel() {
     if (!layersList) return;
+    closeLayerMenus();
     const count = layers.length;
     layersAddBtn.disabled = count >= MAX_EDITABLE_LAYERS;
     if (layersBgSwatch) layersBgSwatch.style.background = backgroundColor;
 
-    const canDelete = count > 1;
     const frag = document.createDocumentFragment();
     // UI top = front: reverse of storage order
     for (let i = layers.length - 1; i >= 0; i--) {
@@ -1352,24 +1390,33 @@
         : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.7a3 3 0 004.2 4.2"/><path d="M9.9 5.1A11 11 0 0122 12s-1.4 2.7-4.2 4.7"/><path d="M6.1 6.1C3.9 7.8 2 12 2 12s3.5 7 10 7a10.5 10.5 0 004.1-.8"/></svg>`;
       eyeBtn.addEventListener("click", (e) => {
         e.stopPropagation();
+        closeLayerMenus();
         toggleLayerVisibility(layer.id);
       });
       eyeBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
 
-      const delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "layers-icon-btn";
-      delBtn.title = canDelete ? "Delete layer" : "Keep at least one layer";
-      delBtn.setAttribute("aria-label", "Delete layer");
-      delBtn.disabled = !canDelete;
-      delBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>`;
-      delBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        deleteLayer(layer.id);
-      });
-      delBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
+      const moreBtn = document.createElement("button");
+      moreBtn.type = "button";
+      moreBtn.className = "layers-icon-btn layers-more-btn";
+      moreBtn.disabled = layers.length <= 1;
+      setLayerMoreIdle(moreBtn);
+      if (moreBtn.disabled) {
+        moreBtn.title = "Keep at least one layer";
+        moreBtn.setAttribute("aria-label", "Keep at least one layer");
+      }
 
-      actions.append(eyeBtn, delBtn);
+      moreBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (moreBtn.disabled) return;
+        if (armedLayerDelete && armedLayerDelete.btn === moreBtn) {
+          deleteLayer(layer.id);
+          return;
+        }
+        armLayerDelete(moreBtn, layer.id);
+      });
+      moreBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
+
+      actions.append(eyeBtn, moreBtn);
       row.append(thumbWrap, name, actions);
 
       row.addEventListener("click", () => selectLayer(layer.id));
@@ -1382,7 +1429,10 @@
 
       row.addEventListener("pointerdown", (e) => {
         if (e.button != null && e.button !== 0) return;
-        if (e.target instanceof Element && e.target.closest(".layers-icon-btn")) return;
+        if (e.target instanceof Element && e.target.closest(".layers-icon-btn")) {
+          return;
+        }
+        closeLayerMenus();
         layerDrag = {
           layerId: layer.id,
           startY: e.clientY,
@@ -3124,7 +3174,23 @@
     e.stopPropagation();
     toggleLayersPanel();
   });
-  layersPanel.addEventListener("pointerdown", (e) => e.stopPropagation());
+  layersPanel.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    if (
+      armedLayerDelete &&
+      e.target instanceof Element &&
+      !e.target.closest(".layers-more-btn")
+    ) {
+      closeLayerMenus();
+    }
+  });
+  layersList.addEventListener(
+    "scroll",
+    () => {
+      closeLayerMenus();
+    },
+    { passive: true }
+  );
   layersAddBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     addLayer();
@@ -3239,6 +3305,13 @@
 
   document.addEventListener("pointerdown", (e) => {
     if (clearArmed && !clearBtn.contains(e.target)) disarmClearConfirm();
+    if (
+      armedLayerDelete &&
+      e.target instanceof Element &&
+      !e.target.closest(".layers-more-btn")
+    ) {
+      closeLayerMenus();
+    }
     if (openLibrary == null && colorPickerTarget == null) return;
     if (dock.contains(e.target)) return;
     closeLibraries();
@@ -3306,6 +3379,7 @@
           disarmClearConfirm();
           return;
         }
+        if (closeLayerMenus()) return;
         if (openLibrary != null || colorPickerTarget != null) {
           closeLibraries();
           return;
