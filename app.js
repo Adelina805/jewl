@@ -1889,13 +1889,42 @@
     fullArea: 4000000, // max bitmap pixels for the settled render
   };
 
-  // GPU renderer (silver-gl.js). Falls back to the CPU renderer below if unavailable.
+  // GPU renderer (silver-gl.js). Created after first workbench paint so shader
+  // compile does not delay the entrance veil / LCP. Falls back to CPU if unavailable.
   let silverGL = null;
-  try {
-    silverGL = window.SilverGL ? window.SilverGL.create() : null;
-  } catch (err) {
-    console.warn("[jewl] WebGL silver unavailable, using CPU renderer", err);
-    silverGL = null;
+  let glassGL = null;
+  let glInitStarted = false;
+
+  function initGPURenderers() {
+    if (glInitStarted) return;
+    glInitStarted = true;
+    try {
+      silverGL = window.SilverGL ? window.SilverGL.create() : null;
+    } catch (err) {
+      console.warn("[jewl] WebGL silver unavailable, using CPU renderer", err);
+      silverGL = null;
+    }
+    try {
+      glassGL = window.SilverGL ? window.SilverGL.create("glass") : null;
+    } catch (err) {
+      console.warn("[jewl] WebGL glass unavailable, using simple glass", err);
+      glassGL = null;
+    }
+    if (silverGL || glassGL) {
+      try {
+        if (silverGL) silverGL.resize(width, height, dpr);
+      } catch (err) {
+        disableGL(err);
+      }
+      try {
+        if (glassGL) glassGL.resize(width, height, dpr);
+      } catch (err) {
+        disableGlassGL(err);
+      }
+      // Rebuild metal/glass with GPU now that contexts exist (no-op if empty).
+      markAllDirty();
+      render("full");
+    }
   }
 
   function disableGL(err) {
@@ -1986,14 +2015,6 @@
     flattenGlass: 0.9, // hides the glass's frosted, rounded edge next to the metal (0 to 1)
     flattenWidth: 10, // px of glass edge flattened next to the metal
   };
-
-  let glassGL = null;
-  try {
-    glassGL = window.SilverGL ? window.SilverGL.create("glass") : null;
-  } catch (err) {
-    console.warn("[jewl] WebGL glass unavailable, using simple glass", err);
-    glassGL = null;
-  }
 
   function disableGlassGL(err) {
     console.warn("[jewl] WebGL glass failed, using simple glass", err);
@@ -3438,10 +3459,12 @@
   }
 
   // Hold the CSS entrance veil until wood + marble are painted once, then fade it.
+  // Defer WebGL shader compile until after unveil so it does not inflate LCP render delay.
   Promise.all([whenDecoded(benchImg), whenDecoded(woodImg)]).then(() => {
     render("full");
     requestAnimationFrame(() => {
       document.body.classList.add("is-ready");
+      requestAnimationFrame(() => initGPURenderers());
     });
   });
 })();
