@@ -163,10 +163,25 @@ body.is-ready::after {
   line-height: 0;
 }
 
+.brand-about {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  line-height: 0;
+}
+
+.brand-about img,
 .brand h1 img {
   display: block;
   height: clamp(1.9rem, 4.8vw, 2.45rem);
   width: auto;
+}
+
+.brand-about:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .brand-download {
@@ -626,7 +641,8 @@ input[type="range"]:focus-visible {
 
 .preset-library::before,
 .size-panel::before,
-.layers-panel::before {
+.layers-panel::before,
+.about-panel::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -1359,6 +1375,166 @@ input[type="range"]:focus-visible {
   display: none;
 }
 
+.about-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  pointer-events: auto;
+}
+
+.about-layer[hidden] {
+  display: none;
+}
+
+.about-backdrop {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  touch-action: none;
+}
+
+.about-panel {
+  position: absolute;
+  top: calc(1.1rem + var(--frame) + clamp(1.9rem, 4.8vw, 2.45rem) + 0.55rem);
+  left: calc(1.25rem + var(--frame));
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(17.5rem, calc(100vw - 2.5rem - 2 * var(--frame)));
+  max-height: calc(100dvh - 8.5rem - 2 * var(--frame));
+  padding: 0.55rem 0.65rem 0.7rem;
+  border-radius: 0.95rem;
+  isolation: isolate;
+  background: var(--chrome);
+  border: 1px solid var(--chrome-border);
+  pointer-events: auto;
+  overflow: hidden;
+}
+
+.about-panel:focus {
+  outline: none;
+}
+
+.about-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.1rem 0.05rem 0.4rem;
+  flex-shrink: 0;
+}
+
+.about-panel-title {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: 0.01em;
+}
+
+.about-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  border-radius: 0.4rem;
+  color: var(--ink-soft);
+  font-size: 1.15rem;
+  line-height: 1;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.about-close:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.about-close:focus-visible,
+.about-name:focus-visible,
+.about-feedback:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.about-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.55rem 0.05rem 0;
+}
+
+.about-photo {
+  position: relative;
+  flex: 0 0 auto;
+  width: 100%;
+  aspect-ratio: 1296 / 771;
+  overflow: hidden;
+  border-radius: 0.45rem;
+  background: linear-gradient(160deg, #d7e0e8, #9aa8b4);
+}
+
+.about-photo-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #f4f7f8;
+  font-size: 1.15rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.about-photo img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.about-photo.is-fallback img {
+  display: none;
+}
+
+.about-copy {
+  min-width: 0;
+  color: var(--ink);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.about-copy p {
+  margin: 0 0 0.5rem;
+}
+
+.about-name {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.12em;
+}
+
+.about-name:hover,
+.about-feedback:hover {
+  color: var(--ink-soft);
+}
+
+.about-feedback {
+  display: inline;
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  letter-spacing: 0.01em;
+}
+
 @media (max-width: 720px) {
   :root {
     --frame: 0.6375rem;
@@ -1455,6 +1631,23 @@ input[type="range"]:focus-visible {
   .layers-btn {
     width: 2.55rem;
     height: 2.55rem;
+  }
+
+  .about-panel {
+    top: calc(0.85rem + var(--frame) + clamp(1.9rem, 4.8vw, 2.45rem) + 0.45rem);
+    left: calc(0.75rem + var(--frame));
+    width: min(16.5rem, calc(100vw - 1.5rem - 2 * var(--frame)));
+    max-height: calc(100dvh - 7.4rem - 2 * var(--frame));
+    padding: 0.45rem 0.5rem 0.55rem;
+  }
+
+  .about-body {
+    padding-top: 0.45rem;
+  }
+
+  .about-copy,
+  .about-feedback {
+    font-size: 0.74rem;
   }
 }
 

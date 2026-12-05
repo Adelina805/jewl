@@ -23,6 +23,12 @@
   const layersAddBtn = document.getElementById("layers-add");
   const layersBgSwatch = document.getElementById("layers-bg-swatch");
   const toastEl = document.getElementById("toast");
+  const aboutBtn = document.getElementById("about-btn");
+  const aboutLayer = document.getElementById("about-layer");
+  const aboutPanel = document.getElementById("about-panel");
+  const aboutCloseBtn = document.getElementById("about-close");
+  const aboutPhoto = document.getElementById("about-photo");
+  let aboutOpen = false;
   const undoBtn = document.getElementById("undo");
   const redoBtn = document.getElementById("redo");
   const deleteBtn = document.getElementById("delete");
@@ -347,6 +353,40 @@
     layersPanel.hidden = true;
     layersBtn.setAttribute("aria-expanded", "false");
     closeColorPicker();
+  }
+
+  function syncAboutPhoto() {
+    if (!aboutPhoto) return;
+    const wrap = aboutPhoto.closest(".about-photo");
+    const showFallback =
+      !aboutPhoto.getAttribute("src") ||
+      (aboutPhoto.complete && aboutPhoto.naturalWidth === 0);
+    if (wrap) wrap.classList.toggle("is-fallback", showFallback);
+  }
+
+  function openAbout() {
+    if (!aboutLayer || aboutOpen) return;
+    closeLibraries();
+    aboutOpen = true;
+    aboutLayer.hidden = false;
+    if (aboutBtn) aboutBtn.setAttribute("aria-expanded", "true");
+    syncAboutPhoto();
+    if (aboutPanel) aboutPanel.focus();
+  }
+
+  function closeAbout(opts) {
+    if (!aboutLayer || !aboutOpen) return;
+    aboutOpen = false;
+    aboutLayer.hidden = true;
+    if (aboutBtn) aboutBtn.setAttribute("aria-expanded", "false");
+    if (!opts || opts.restoreFocus !== false) {
+      if (aboutBtn) aboutBtn.focus();
+    }
+  }
+
+  function toggleAbout() {
+    if (aboutOpen) closeAbout();
+    else openAbout();
   }
 
   function showToast(message) {
@@ -3127,6 +3167,10 @@
 
   function onPointerDown(e) {
     if (e.button !== undefined && e.button !== 0) return;
+    if (aboutOpen) {
+      closeAbout();
+      return;
+    }
     closeLibraries();
     const p = pointerPos(e);
     try {
@@ -3319,6 +3363,35 @@
   clearBtn.addEventListener("click", onClearClick);
   downloadBtn.addEventListener("click", downloadPng);
 
+  if (aboutBtn) {
+    aboutBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      toggleAbout();
+    });
+  }
+  if (aboutCloseBtn) {
+    aboutCloseBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      closeAbout();
+    });
+  }
+  if (aboutLayer) {
+    aboutLayer.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      if (
+        e.target instanceof Element &&
+        e.target.closest("[data-about-dismiss]")
+      ) {
+        closeAbout();
+      }
+    });
+  }
+  if (aboutPhoto) {
+    aboutPhoto.addEventListener("error", syncAboutPhoto);
+    aboutPhoto.addEventListener("load", syncAboutPhoto);
+    syncAboutPhoto();
+  }
+
   selectBtn.addEventListener("click", () => setTool("select"));
   eraseBtn.addEventListener("click", () => setTool("erase"));
   metalBtn.addEventListener("click", () => activateDrawMaterial("metal"));
@@ -3471,6 +3544,7 @@
     ) {
       closeLayerMenus();
     }
+    if (aboutOpen) return;
     if (openLibrary == null && colorPickerTarget == null) return;
     if (dock.contains(e.target)) return;
     closeLibraries();
@@ -3487,10 +3561,23 @@
     // Exact size field (and any future inputs): don't steal keys for tool shortcuts.
     if (typing) {
       if (!meta && !e.altKey && key === "escape") {
+        if (aboutOpen) {
+          e.preventDefault();
+          closeAbout();
+          return;
+        }
         if (openLibrary != null || colorPickerTarget != null) {
           e.preventDefault();
           closeLibraries();
         }
+      }
+      return;
+    }
+
+    if (aboutOpen) {
+      if (!meta && !e.altKey && key === "escape") {
+        e.preventDefault();
+        closeAbout();
       }
       return;
     }
@@ -3534,6 +3621,10 @@
       if (key === "e") setTool("erase");
       if (key === "g") setMaterial("glass");
       if (key === "escape") {
+        if (aboutOpen) {
+          closeAbout();
+          return;
+        }
         if (clearArmed) {
           disarmClearConfirm();
           return;

@@ -18,15 +18,25 @@
       <header class="chrome top">
         <div class="brand">
           <h1>
-            <img
-              src="jewl.png"
-              srcset="jewl-160.webp 160w, jewl-290.webp 290w, jewl-440.webp 440w"
-              sizes="(max-width: 720px) 145px, 7rem"
-              alt="Jewl"
-              width="1100"
-              height="404"
-              decoding="async"
-            />
+            <button
+              type="button"
+              id="about-btn"
+              class="brand-about"
+              aria-label="About Jewl"
+              aria-haspopup="dialog"
+              aria-expanded="false"
+              aria-controls="about-panel"
+            >
+              <img
+                src="jewl.png"
+                srcset="jewl-160.webp 160w, jewl-290.webp 290w, jewl-440.webp 440w"
+                sizes="(max-width: 720px) 145px, 7rem"
+                alt=""
+                width="1100"
+                height="404"
+                decoding="async"
+              />
+            </button>
           </h1>
           <button type="button" id="download" class="brand-download" title="Download PNG" aria-label="Download PNG">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -404,6 +414,59 @@
         </div>
       </footer>
       <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+    </div>
+    <div id="about-layer" class="about-layer" hidden>
+      <div class="about-backdrop" data-about-dismiss></div>
+      <div
+        class="about-panel"
+        id="about-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="about-title"
+        tabindex="-1"
+      >
+        <div class="about-panel-header">
+          <h2 class="about-panel-title" id="about-title">About Jewl</h2>
+          <button type="button" class="about-close" id="about-close" aria-label="Close About Jewl">
+            ×
+          </button>
+        </div>
+        <div class="about-photo">
+          <span class="about-photo-fallback" aria-hidden="true">A</span>
+          <img
+            id="about-photo"
+            src="adelina.webp"
+            alt="Adelina"
+            width="1296"
+            height="771"
+            decoding="async"
+          />
+        </div>
+        <div class="about-body">
+          <div class="about-copy">
+            <p>Jewl is a digital workbench for independent jewelry makers.</p>
+            <p>
+              Hi, I’m
+              <a
+                class="about-name"
+                href="https://adelinam.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Adelina</a
+              >. I made Jewl because I wanted to get into soft-soldered jewelry. I wanted a
+              quick way to sketch what I could make with the sea glass I’ve collected over the
+              years.
+            </p>
+            <a
+              class="about-feedback"
+              href="https://adelinam.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              >I’d love to hear your feedback ↗</a
+            >
+          </div>
+        </div>
+      </div>
     </div>
     <script src="silver-gl.min.js"></script>
     <script src="app.min.js"></script>
